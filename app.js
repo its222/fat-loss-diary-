@@ -777,6 +777,7 @@ function renderSettings() {
 
   html += '' +
     '<button class="btn btn-ghost" data-act="add-meal">＋ 添加餐次</button>' +
+    '<button class="btn btn-ghost" data-act="reset-template">恢复默认食谱</button>' +
     renderReminderCard() +
     '<div class="card" style="margin-top:14px">' +
       '<div class="section-title">数据管理</div>' +
@@ -885,6 +886,14 @@ function addItem(mealId) {
   const meal = findMeal(mealId);
   if (!meal) return;
   meal.items.push({ id: uid(), name: '新食物', qty: '100g', kcal: 100, kcal100: 100 });
+  saveState();
+  renderAll();
+}
+
+/** 恢复内置默认食谱（食物清单），自动保存不弹确认；热量目标/自动换算开关保留 */
+function resetTemplate() {
+  const def = clone(DEFAULT_TEMPLATE);
+  state.template.meals = def.meals;
   saveState();
   renderAll();
 }
@@ -1250,6 +1259,10 @@ document.addEventListener('click', (e) => {
 
     case 'add-meal':
       addMeal();
+      break;
+
+    case 'reset-template':
+      resetTemplate();
       break;
 
     case 'del-meal':

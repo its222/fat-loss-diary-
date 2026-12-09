@@ -233,5 +233,19 @@ assert(migrated.template.autoKcal === true, '迁移补 autoKcal');
 assert(migrated.template.meals[0].items[0].kcal100 === 116, '迁移补 kcal100');
 assert(Array.isArray(migrated.days['2026-01-01'].exercise), '迁移补 exercise 数组');
 
+console.log('14. 恢复默认食谱');
+// 先把模板改乱
+vm.runInContext('state.template.meals = [{id:"z",name:"随便",items:[{id:"z1",name:"xx",qty:"1g",kcal:5,kcal100:500}]}]; state.template.targetKcal = 999; saveState()', sandbox);
+let confirmCalled = 0;
+sandbox.window.confirm = () => { confirmCalled++; return true; };
+vm.runInContext('resetTemplate()', sandbox);
+assert(confirmCalled === 0, '恢复默认食谱不弹任何确认框');
+assert(vm.runInContext('state.template.meals.length', sandbox) === 4, '恢复为 4 个餐次');
+assert(vm.runInContext('state.template.meals.reduce((s,m)=>s+m.items.length,0)', sandbox) === 13, '恢复为 13 项默认食物');
+assert(vm.runInContext('state.template.meals[2].items[0].name', sandbox) === '熟米饭', '午餐主食恢复为熟米饭');
+assert(vm.runInContext('state.template.targetKcal', sandbox) === 999, '热量目标保留（不被重置）');
+const saved4 = JSON.parse(storageMap.get('fatLossDiary_v1'));
+assert(saved4.template.meals.length === 4, '恢复结果已自动持久化');
+
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);
