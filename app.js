@@ -786,7 +786,7 @@ function renderSettings() {
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none">' +
       '<button class="btn btn-danger" data-act="clear">清空所有数据</button>' +
     '</div>' +
-    '<div class="about">减脂打卡日记 v1.0<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
+    '<div class="about">减脂打卡日记 v5.0<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
 
   $('settingsContent').innerHTML = html;
 }
