@@ -25,10 +25,15 @@ const ctxStub = new Proxy({}, {
 });
 
 const elements = {};
+const qsaMap = {}; /* querySelector 命名元素，用于验证 DOM 显示同步 */
 const documentStub = {
   getElementById(id) {
     if (!elements[id]) elements[id] = stubEl();
     return elements[id];
+  },
+  querySelector(sel) {
+    if (!qsaMap[sel]) qsaMap[sel] = stubEl();
+    return qsaMap[sel];
   },
   querySelectorAll() { return []; },
   addEventListener() {},
@@ -193,6 +198,14 @@ vm.runInContext('handleTemplateField({dataset:{tfield:"auto-kcal"},checked:false
 vm.runInContext('handleTemplateField({dataset:{tfield:"item-qty",item:"m5"},value:"100g"})', sandbox);
 assert(vm.runInContext('findItem("m5").item.kcal', sandbox) === 170, '关闭自动换算后 kcal 不变');
 vm.runInContext('handleTemplateField({dataset:{tfield:"auto-kcal"},checked:true})', sandbox);
+
+// 界面输入框数字实时同步（回归：换算后 UI 显示不更新的 bug）
+const m5row = qsaMap['[data-tfield="item-kcal"][data-item="m5"]'];
+const m5row100 = qsaMap['[data-tfield="item-kcal100"][data-item="m5"]'];
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-qty",item:"m5"},value:"300g"})', sandbox);
+assert(m5row.value === '255', '克重改 300g 后界面 kcal 输入框实时更新为 255（300×85/100）');
+assert(m5row100.value === '85', '界面 kcal/100g 输入框同步显示 85');
+assert(vm.runInContext('findItem("m5").item.kcal', sandbox) === 255, '数据同步更新为 255');
 
 console.log('12. 运动消耗与热量盈余');
 vm.runInContext('ensureDay("' + today + '").exercise = []; saveState()', sandbox);

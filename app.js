@@ -819,18 +819,21 @@ function handleTemplateField(input) {
       const food = lookupFood(found.item.name);
       if (food) found.item.kcal100 = food.kcal100;
       recalcItem(found.item);
+      syncTplRow(found.item, input);
     }
   } else if (f === 'item-qty') {
     const found = findItem(input.dataset.item);
     if (found) {
       found.item.qty = input.value.trim();
       recalcItem(found.item);
+      syncTplRow(found.item, input);
     }
   } else if (f === 'item-kcal100') {
     const found = findItem(input.dataset.item);
     if (found) {
       found.item.kcal100 = Math.max(0, Math.round(Number(input.value) || 0));
       recalcItem(found.item);
+      syncTplRow(found.item, input);
     }
   } else if (f === 'item-kcal') {
     const found = findItem(input.dataset.item);
@@ -841,6 +844,15 @@ function handleTemplateField(input) {
   saveState();
   renderToday();
   renderStats();
+}
+
+/** 换算后就地同步模板行的输入框显示（不整页重渲染，避免输入框丢焦点） */
+function syncTplRow(item, srcInput) {
+  if (!document.querySelector) return;
+  const kcal100El = document.querySelector('[data-tfield="item-kcal100"][data-item="' + item.id + '"]');
+  const kcalEl = document.querySelector('[data-tfield="item-kcal"][data-item="' + item.id + '"]');
+  if (kcal100El && kcal100El !== srcInput) kcal100El.value = String(item.kcal100 || 0);
+  if (kcalEl && kcalEl !== srcInput) kcalEl.value = String(item.kcal);
 }
 
 /** 自动换算开启时按「克重 × kcal/100g」重算该项热量 */
@@ -1338,7 +1350,7 @@ document.addEventListener('change', (e) => {
   }
 });
 
-/* 输入即时保存（体重 / 备注）+ 实际用量克重自动换算 */
+/* 输入即时保存（体重 / 备注）+ 实际用量克重自动换算 + 模板克重即时换算 */
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'editQty' && editCtx) {
@@ -1348,6 +1360,11 @@ document.addEventListener('input', (e) => {
       const kcal = calcKcal(t.value, it.kcal100);
       if (kcal != null) $('editKcal').value = String(kcal);
     }
+    return;
+  }
+  // 模板编辑：克重/密度/名称边输入边换算（target/auto-kcal 等留到 change 处理）
+  if (t.dataset && t.dataset.tfield && /^(item-qty|item-kcal100|item-name)$/.test(t.dataset.tfield)) {
+    handleTemplateField(t);
     return;
   }
   if (t.dataset && t.dataset.dfield) {
