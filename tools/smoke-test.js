@@ -82,7 +82,7 @@ console.log('1. 初始状态');
 let day = vm.runInContext('dayView("' + today + '")', sandbox);
 assert(day.items.length === 13, '默认菜谱共 13 项食物');
 assert(vm.runInContext('dayStatus(dayView("' + today + '"))', sandbox) === 'none', '初始为未打卡');
-assert(vm.runInContext('dayView("' + today + '").items.reduce((s,i)=>s+i.kcal,0)', sandbox) === 1237, '默认菜谱合计 1237 kcal');
+assert(vm.runInContext('dayView("' + today + '").items.reduce((s,i)=>s+i.kcal,0)', sandbox) === 1247, '默认菜谱合计 1247 kcal（按权威热量密度换算）');
 
 console.log('2. 全部打卡');
 for (let i = 0; i < 13; i++) {
@@ -90,7 +90,7 @@ for (let i = 0; i < 13; i++) {
 }
 day = vm.runInContext('dayView("' + today + '")', sandbox);
 assert(vm.runInContext('dayStatus(dayView("' + today + '"))', sandbox) === 'full', '13 项全勾后状态为 full');
-assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1237, '已摄入 1237 kcal');
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247, '已摄入 1247 kcal');
 assert(vm.runInContext('calcStreak()', sandbox) === 1, '连续全勤 = 1 天');
 
 console.log('3. 改实际用量/热量');
@@ -101,11 +101,11 @@ vm.runInContext('saveEditItem("' + today + '", 0)', sandbox);
 day = vm.runInContext('dayView("' + today + '")', sandbox);
 assert(day.items[0].actualKcal === 110, '实际热量写入 110');
 assert(day.items[0].actualQty === '50g（熟重）', '实际用量写入成功');
-assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1171, '已摄入按实际值计算 = 1171');
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1179, '已摄入按实际值计算 = 1179');
 
 console.log('4. 恢复默认');
 vm.runInContext('resetEditItem("' + today + '", 0)', sandbox);
-assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1237, '恢复默认后回到 1237');
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247, '恢复默认后回到 1247');
 
 console.log('5. 体重 / 备注 / 模板目标');
 const d = vm.runInContext('ensureDay("' + today + '")', sandbox);
@@ -160,6 +160,65 @@ const saved2 = JSON.parse(storageMap.get('fatLossDiary_v1'));
 assert(saved2.reminders[1].time === '12:00', '提醒时间改动已持久化');
 assert(saved2.reminders[1].enabled === false, '提醒开关改动已持久化');
 assert(typeof saved2.deviceId === 'string' && saved2.deviceId.length > 0, 'deviceId 已生成并持久化');
+
+console.log('11. 克重→热量自动换算');
+assert(vm.runInContext('parseGrams("80g（熟重）")', sandbox) === 80, 'parseGrams 解析「80g（熟重）」= 80');
+assert(vm.runInContext('parseGrams("150 克")', sandbox) === 150, 'parseGrams 解析「150 克」= 150');
+assert(vm.runInContext('parseGrams("1个")', sandbox) === 0, 'parseGrams 解析「1个」= 0');
+assert(vm.runInContext('calcKcal("150g", 116)', sandbox) === 174, 'calcKcal 150g×116kcal/100g = 174');
+assert(vm.runInContext('lookupFood("熟米饭").kcal100', sandbox) === 116, 'lookupFood 熟米饭 = 116 kcal/100g');
+assert(vm.runInContext('lookupFood("鸡胸肉（生）").kcal100', sandbox) === 120, 'lookupFood 鸡胸肉 = 120 kcal/100g（生重）');
+assert(vm.runInContext('lookupFood("牛肉").kcal100', sandbox) === 140, 'lookupFood 牛肉 = 140 kcal/100g（生重）');
+assert(vm.runInContext('lookupFood("虾仁").kcal100', sandbox) === 85, 'lookupFood 虾仁 = 85 kcal/100g（生重）');
+assert(vm.runInContext('lookupFood("西兰花") != null', sandbox), 'lookupFood 西兰花可匹配');
+assert(vm.runInContext('lookupFood("不存在的食物xyz")', sandbox) === null, '未知食物返回 null');
+
+// 模板改克重自动重算
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-qty",item:"m5"},value:"200g"})', sandbox);
+const m5 = vm.runInContext('findItem("m5").item', sandbox);
+assert(m5.qty === '200g', '模板克重改为 200g');
+assert(m5.kcal === 232, '自动换算：200g 熟米饭 = 232 kcal');
+
+// 改热量密度也自动重算
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-kcal100",item:"m5"},value:"130"})', sandbox);
+assert(vm.runInContext('findItem("m5").item.kcal', sandbox) === 260, '密度改 130 后 200g = 260 kcal');
+
+// 名称匹配自动带出密度
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-name",item:"m5"},value:"虾仁"})', sandbox);
+assert(vm.runInContext('findItem("m5").item.kcal100', sandbox) === 85, '名称改为虾仁自动带出 85 kcal/100g');
+assert(vm.runInContext('findItem("m5").item.kcal', sandbox) === 170, '换算为 200g 虾仁 = 170 kcal');
+
+// 关闭自动换算后不重算
+vm.runInContext('handleTemplateField({dataset:{tfield:"auto-kcal"},checked:false})', sandbox);
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-qty",item:"m5"},value:"100g"})', sandbox);
+assert(vm.runInContext('findItem("m5").item.kcal', sandbox) === 170, '关闭自动换算后 kcal 不变');
+vm.runInContext('handleTemplateField({dataset:{tfield:"auto-kcal"},checked:true})', sandbox);
+
+console.log('12. 运动消耗与热量盈余');
+vm.runInContext('ensureDay("' + today + '").exercise = []; saveState()', sandbox);
+assert(vm.runInContext('dayBurned(dayView("' + today + '"))', sandbox) === 0, '初始运动消耗 0');
+vm.runInContext('saveExercise("' + today + '", null)', sandbox); // 弹窗字段为空 → 名称「运动」kcal 0
+assert(vm.runInContext('dayView("' + today + '").exercise.length', sandbox) === 1, '新增运动记录 1 条');
+vm.runInContext('openExerciseModal("' + today + '", 0)', sandbox);
+documentStub.getElementById('exName').value = '慢跑 30 分钟';
+documentStub.getElementById('exKcal').value = '250';
+vm.runInContext('saveExercise("' + today + '", 0)', sandbox);
+assert(vm.runInContext('dayBurned(dayView("' + today + '"))', sandbox) === 250, '运动消耗 = 250 kcal');
+// 摄入 1247（全部打卡）− 目标 1300（步骤5改过）− 250 = -303
+assert(vm.runInContext('dayBalance(dayView("' + today + '"))', sandbox) === -303, '热量盈余 = 1247 − 1300 − 250 = −303（缺口）');
+vm.runInContext('delExercise("' + today + '", 0)', sandbox);
+assert(vm.runInContext('dayBurned(dayView("' + today + '"))', sandbox) === 0, '删除运动后消耗回 0');
+assert(vm.runInContext('typeof renderExerciseCard(dayView("' + today + '"), "' + today + '")', sandbox) === 'string', '运动卡片渲染成功');
+
+console.log('13. 新数据结构持久化与迁移');
+const saved3 = JSON.parse(storageMap.get('fatLossDiary_v1'));
+assert(saved3.template.autoKcal === true, 'autoKcal 已持久化');
+assert(saved3.days[today].items[0].kcal100 === 223, '食物热量密度已持久化（馒头 223）');
+assert(Array.isArray(saved3.days[today].exercise), 'exercise 数组已持久化');
+const migrated = vm.runInContext('migrate({template:{targetKcal:1200,meals:[{id:"x",name:"餐",items:[{id:"y",name:"熟米饭",qty:"100g",kcal:116}]}]},days:{"2026-01-01":{items:[{name:"熟米饭",qty:"100g",kcal:116}],weight:null,note:""}}})', sandbox);
+assert(migrated.template.autoKcal === true, '迁移补 autoKcal');
+assert(migrated.template.meals[0].items[0].kcal100 === 116, '迁移补 kcal100');
+assert(Array.isArray(migrated.days['2026-01-01'].exercise), '迁移补 exercise 数组');
 
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);

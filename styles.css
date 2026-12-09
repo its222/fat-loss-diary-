@@ -368,14 +368,14 @@ textarea { resize: none; margin-top: 8px; }
 /* ---------- 设置 ---------- */
 .tpl-item {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 72px 36px;
-  gap: 8px;
+  grid-template-columns: 1.1fr 1fr 78px 62px 36px;
+  gap: 6px;
   margin-bottom: 8px;
   align-items: center;
 }
 
-.tpl-item input { padding: 8px 10px; font-size: 14px; }
-.tpl-item input.kcal { text-align: right; }
+.tpl-item input { padding: 8px 8px; font-size: 13px; min-width: 0; }
+.tpl-item input.kcal, .tpl-item input.kcal100 { text-align: right; }
 
 .tpl-del {
   width: 36px;
@@ -503,5 +503,54 @@ textarea { resize: none; margin-top: 8px; }
 /* 小工具 */
 .muted { color: var(--sub); font-size: 13px; }
 .center { text-align: center; }
+
+/* 自动换算开关 */
+input.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--line);
+  position: relative;
+  transition: background 0.2s;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+input.switch:checked { background: var(--accent); }
+input.switch:checked::after { transform: translateX(20px); }
+
+/* 运动消耗 */
+.ex-row .item-kcal { color: var(--accent-strong); font-weight: 700; }
+.ex-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.ex-preset {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 热量盈余 */
+.bal-pos { color: var(--danger); }
+.bal-neg { color: var(--accent); }
 
 

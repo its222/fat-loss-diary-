@@ -1,5 +1,5 @@
 /* 减脂打卡日记 - Service Worker（离线缓存） */
-const CACHE = 'fat-loss-diary-v2';
+const CACHE = 'fat-loss-diary-v3';
 const ASSETS = [
   './',
   'index.html',

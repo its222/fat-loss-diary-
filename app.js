@@ -19,40 +19,83 @@ const DEFAULT_REMINDERS = [
   { id: 'dinner',    label: '晚餐', time: '17:30', enabled: true,  emoji: '🌙', text: '晚餐时间到，打卡别落下～' }
 ];
 
+/* ---------- 食物热量库（每 100g 可食部，kcal） ----------
+   来源：USDA FoodData Central（SR Legacy）、《中国食物成分表》。
+   计量约定：米饭/蔬菜按熟重，肉类按生重。
+   keys 用于按名称自动匹配热量密度（kcal/100g）。 */
+const FOOD_DB = [
+  // 主食（熟重）
+  { name: '熟米饭',   keys: ['熟米饭', '米饭', '白米饭', '大米饭'], kcal100: 116, basis: '熟重', src: '中国食物成分表·蒸米饭（USDA 约 130）' },
+  { name: '糙米饭',   keys: ['糙米饭', '糙米'],                    kcal100: 123, basis: '熟重', src: 'USDA（brown rice, cooked）' },
+  { name: '馒头',     keys: ['馒头'],                             kcal100: 223, basis: '熟重', src: '中国食物成分表' },
+  { name: '全麦面包', keys: ['全麦面包', '面包', '吐司'],           kcal100: 246, basis: '即食', src: 'USDA（bread, whole-wheat）' },
+  { name: '燕麦片',   keys: ['燕麦', '麦片'],                      kcal100: 377, basis: '干重', src: 'USDA（oats, dry）' },
+  { name: '红薯',     keys: ['红薯', '地瓜'],                      kcal100: 90,  basis: '熟重', src: 'USDA（sweet potato, baked）' },
+  { name: '土豆',     keys: ['土豆', '马铃薯'],                    kcal100: 87,  basis: '熟重', src: 'USDA（potato, boiled）' },
+  { name: '玉米',     keys: ['玉米'],                             kcal100: 96,  basis: '熟重', src: 'USDA（sweet corn, boiled）' },
+
+  // 蛋白质（肉类按生重）
+  { name: '鸡胸肉',   keys: ['鸡胸肉', '鸡胸', '鸡胸脯肉'],         kcal100: 120, basis: '生重', src: 'USDA SR Legacy（501kJ ≈ 120kcal）' },
+  { name: '瘦牛肉',   keys: ['瘦牛肉', '牛肉', '牛里脊'],           kcal100: 140, basis: '生重', src: 'USDA 牛里脊纯瘦（584kJ ≈ 140kcal）' },
+  { name: '虾仁',     keys: ['虾仁', '基围虾', '对虾', '虾'],       kcal100: 85,  basis: '生重', src: 'USDA（shrimp, raw，蛋白 20.1g）' },
+  { name: '三文鱼',   keys: ['三文鱼', '鲑鱼'],                    kcal100: 208, basis: '生重', src: 'USDA（salmon, raw）' },
+  { name: '鸡蛋',     keys: ['水煮蛋', '煮蛋', '鸡蛋', '蛋'],       kcal100: 155, basis: '熟重', src: 'USDA（egg, boiled；1 个约 50g）' },
+  { name: '北豆腐',   keys: ['北豆腐', '豆腐'],                    kcal100: 116, basis: '—',   src: '中国食物成分表' },
+
+  // 蔬菜水果
+  { name: '西兰花',   keys: ['西兰花'],                           kcal100: 35,  basis: '熟重', src: 'USDA（broccoli, boiled）' },
+  { name: '青菜',     keys: ['青菜', '菠菜', '油菜', '上海青', '绿叶菜'], kcal100: 23, basis: '熟重', src: 'USDA（spinach, boiled；熟绿叶菜 20~35）' },
+  { name: '熟蔬菜',   keys: ['蔬菜', '混合蔬菜'],                  kcal100: 25,  basis: '熟重', src: '熟蔬菜常见范围 20~35，取 25' },
+  { name: '黄瓜',     keys: ['黄瓜'],                             kcal100: 15,  basis: '生',   src: 'USDA' },
+  { name: '番茄',     keys: ['番茄', '西红柿'],                    kcal100: 18,  basis: '生',   src: 'USDA' },
+  { name: '生菜',     keys: ['生菜', '沙拉菜'],                    kcal100: 15,  basis: '生',   src: 'USDA' },
+  { name: '苹果',     keys: ['苹果'],                             kcal100: 52,  basis: '生',   src: 'USDA' },
+  { name: '香蕉',     keys: ['香蕉'],                             kcal100: 89,  basis: '生',   src: 'USDA' },
+
+  // 坚果 / 乳制品 / 油脂
+  { name: '杏仁',     keys: ['杏仁', '巴旦木'],                    kcal100: 579, basis: '—',   src: 'USDA（almonds）' },
+  { name: '核桃',     keys: ['核桃'],                             kcal100: 654, basis: '—',   src: 'USDA（walnuts）' },
+  { name: '全脂牛奶', keys: ['全脂牛奶', '牛奶'],                  kcal100: 61,  basis: '—',   src: 'USDA（milk, whole）' },
+  { name: '无糖酸奶', keys: ['无糖酸奶', '酸奶'],                  kcal100: 60,  basis: '—',   src: 'USDA（yogurt, plain）' },
+  { name: '烹调油',   keys: ['烹调油', '食用油', '橄榄油', '油'],   kcal100: 899, basis: '—',   src: '中国食物成分表（约 900）' }
+];
+
+/* kcal100 = 每 100g 热量密度（权威数据）；autoKcal 开启后改克重自动重算 kcal */
 const DEFAULT_TEMPLATE = {
-  targetKcal: 1237,
+  targetKcal: 1247,
+  autoKcal: true,
   meals: [
     {
       id: 'breakfast', name: '早餐',
       items: [
-        { id: 'm1', name: '馒头', qty: '80g（熟重）', kcal: 176 },
-        { id: 'm2', name: '水煮蛋', qty: '1个', kcal: 70 },
-        { id: 'm3', name: '黄瓜/番茄', qty: '100g', kcal: 15 }
+        { id: 'm1', name: '馒头', qty: '80g（熟重）', kcal: 178, kcal100: 223 },
+        { id: 'm2', name: '水煮蛋', qty: '1个', kcal: 70, kcal100: 155 },
+        { id: 'm3', name: '黄瓜/番茄', qty: '100g', kcal: 16, kcal100: 16 }
       ]
     },
     {
       id: 'snack', name: '上午加餐',
       items: [
-        { id: 'm4', name: '原味杏仁/核桃', qty: '20g', kcal: 120 }
+        { id: 'm4', name: '原味杏仁/核桃', qty: '20g', kcal: 120, kcal100: 600 }
       ]
     },
     {
       id: 'lunch', name: '午餐',
       items: [
-        { id: 'm5', name: '熟米饭', qty: '150g', kcal: 174 },
-        { id: 'm6', name: '鸡胸肉', qty: '100g（生重）', kcal: 118 },
-        { id: 'm7', name: '青菜/西兰花', qty: '250g', kcal: 55 },
-        { id: 'm8', name: '烹调油', qty: '10g', kcal: 90 }
+        { id: 'm5', name: '熟米饭', qty: '150g', kcal: 174, kcal100: 116 },
+        { id: 'm6', name: '鸡胸肉', qty: '100g（生重）', kcal: 120, kcal100: 120 },
+        { id: 'm7', name: '青菜/西兰花', qty: '250g', kcal: 55, kcal100: 22 },
+        { id: 'm8', name: '烹调油', qty: '10g', kcal: 90, kcal100: 899 }
       ]
     },
     {
       id: 'dinner', name: '晚餐',
       items: [
-        { id: 'm9', name: '熟米饭', qty: '100g', kcal: 116 },
-        { id: 'm10', name: '瘦牛肉', qty: '80g（生重）', kcal: 104 },
-        { id: 'm11', name: '虾仁', qty: '60g（生重）', kcal: 54 },
-        { id: 'm12', name: '蔬菜', qty: '250g', kcal: 55 },
-        { id: 'm13', name: '烹调油', qty: '10g', kcal: 90 }
+        { id: 'm9', name: '熟米饭', qty: '100g', kcal: 116, kcal100: 116 },
+        { id: 'm10', name: '瘦牛肉', qty: '80g（生重）', kcal: 112, kcal100: 140 },
+        { id: 'm11', name: '虾仁', qty: '60g（生重）', kcal: 51, kcal100: 85 },
+        { id: 'm12', name: '蔬菜', qty: '250g', kcal: 55, kcal100: 22 },
+        { id: 'm13', name: '烹调油', qty: '10g', kcal: 90, kcal100: 899 }
       ]
     }
   ]
@@ -60,6 +103,30 @@ const DEFAULT_TEMPLATE = {
 
 /* ---------- 状态 ---------- */
 function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+/** 旧数据迁移：补 kcal100 / autoKcal / exercise 字段 */
+function migrate(s) {
+  if (s.template.autoKcal == null) s.template.autoKcal = true;
+  for (const meal of s.template.meals) {
+    for (const it of meal.items) {
+      if (it.kcal100 == null) {
+        const g = parseGrams(it.qty);
+        it.kcal100 = g ? Math.round((it.kcal / g) * 100) : 0;
+      }
+    }
+  }
+  for (const key of Object.keys(s.days)) {
+    const day = s.days[key];
+    if (!Array.isArray(day.exercise)) day.exercise = [];
+    for (const it of day.items) {
+      if (it.kcal100 == null) {
+        const g = parseGrams(it.qty);
+        it.kcal100 = g ? Math.round((it.kcal / g) * 100) : 0;
+      }
+    }
+  }
+  return s;
+}
 
 function loadState() {
   try {
@@ -69,7 +136,7 @@ function loadState() {
       if (s && s.template && Array.isArray(s.template.meals) && s.days) {
         if (!Array.isArray(s.reminders)) s.reminders = clone(DEFAULT_REMINDERS);
         if (!s.deviceId) s.deviceId = uid();
-        return s;
+        return migrate(s);
       }
     }
   } catch (e) { /* 忽略损坏数据 */ }
@@ -125,6 +192,32 @@ function esc(str) {
 
 function $(id) { return document.getElementById(id); }
 
+/* ---------- 克重 → 热量自动换算 ---------- */
+/** 从「80g（熟重）」「150 克」等文本中解析克数；解析不到返回 0 */
+function parseGrams(qty) {
+  const m = String(qty || '').match(/(\d+(?:\.\d+)?)\s*(?:g|G|克)/);
+  return m ? parseFloat(m[1]) : 0;
+}
+
+/** 按名称匹配热量密度（kcal/100g）；匹配不到返回 null */
+function lookupFood(name) {
+  const n = String(name || '').trim();
+  if (!n) return null;
+  for (const f of FOOD_DB) {
+    for (const k of f.keys) {
+      if (n === k || n.indexOf(k) >= 0) return f;
+    }
+  }
+  return null;
+}
+
+/** 克重 × 热量密度 → kcal（四舍五入） */
+function calcKcal(qtyText, kcal100) {
+  const g = parseGrams(qtyText);
+  if (!g || !kcal100) return null;
+  return Math.max(0, Math.round((g * kcal100) / 100));
+}
+
 /* ---------- 每日记录 ---------- */
 function snapshotItems() {
   const out = [];
@@ -132,7 +225,7 @@ function snapshotItems() {
     for (const it of meal.items) {
       out.push({
         id: it.id, mealId: meal.id, mealName: meal.name,
-        name: it.name, qty: it.qty, kcal: it.kcal,
+        name: it.name, qty: it.qty, kcal: it.kcal, kcal100: it.kcal100 || 0,
         checked: false, actualQty: null, actualKcal: null
       });
     }
@@ -140,17 +233,33 @@ function snapshotItems() {
   return out;
 }
 
+function blankDay() {
+  return { items: snapshotItems(), weight: null, note: '', exercise: [] };
+}
+
 /** 返回某天的记录；不存在时返回临时快照（不落盘），用于纯展示 */
 function dayView(key) {
-  return state.days[key] || { items: snapshotItems(), weight: null, note: '' };
+  return state.days[key] || blankDay();
 }
 
 /** 返回某天的记录；不存在时创建并落盘（用于写入操作） */
 function ensureDay(key) {
   if (!state.days[key]) {
-    state.days[key] = { items: snapshotItems(), weight: null, note: '' };
+    state.days[key] = blankDay();
   }
-  return state.days[key];
+  const day = state.days[key];
+  if (!Array.isArray(day.exercise)) day.exercise = [];
+  return day;
+}
+
+/** 当日运动消耗合计（kcal） */
+function dayBurned(day) {
+  return (day.exercise || []).reduce((s, e) => s + (e.kcal || 0), 0);
+}
+
+/** 热量盈余 = 已摄入 − 热量目标 − 运动消耗（正数=盈余，负数=缺口） */
+function dayBalance(day) {
+  return dayConsumed(day) - (state.template.targetKcal || 0) - dayBurned(day);
 }
 
 function effKcal(it) { return it.actualKcal != null ? it.actualKcal : it.kcal; }
@@ -194,17 +303,24 @@ function renderToday() {
 
   const consumed = dayConsumed(day);
   const target = state.template.targetKcal || 0;
-  const pct = target > 0 ? Math.min(1, consumed / target) : 0;
+  const burned = dayBurned(day);
+  const balance = dayBalance(day);
+  const budget = target + burned;
+  const pct = budget > 0 ? Math.min(1, consumed / budget) : 0;
   const C = 326.73;
 
   $('kcalRingFg').style.strokeDasharray = String(C);
   $('kcalRingFg').style.strokeDashoffset = String(C * (1 - pct));
   $('ringKcal').textContent = String(consumed);
   $('targetKcalLabel').textContent = String(target);
-  $('remainKcalLabel').textContent = String(Math.max(0, target - consumed));
+  $('burnedKcalLabel').textContent = String(burned);
+  $('remainKcalLabel').textContent = String(Math.max(0, budget - consumed));
+  $('balanceKcalLabel').textContent = (balance > 0 ? '+' : '') + balance + ' kcal';
+  $('balanceKcalLabel').className = balance > 0 ? 'bal-pos' : 'bal-neg';
   $('doneCountLabel').textContent = day.items.filter((it) => it.checked).length + '/' + day.items.length + ' 项';
 
   $('mealList').innerHTML = renderMealGroups(day, currentKey, '');
+  $('exerciseCard').innerHTML = renderExerciseCard(day, currentKey);
 
   $('weightInput').value = day.weight != null ? String(day.weight) : '';
   $('noteInput').value = day.note || '';
@@ -269,16 +385,103 @@ function toggleItem(key, idx) {
   renderStats();
 }
 
+/* ---------- 运动消耗 ---------- */
+const EX_PRESETS = [
+  { name: '快走 30 分钟', kcal: 120 },
+  { name: '慢跑 30 分钟', kcal: 250 },
+  { name: '力量训练 40 分钟', kcal: 180 },
+  { name: '骑行 30 分钟', kcal: 200 },
+  { name: '游泳 30 分钟', kcal: 250 },
+  { name: '跳绳 15 分钟', kcal: 150 },
+  { name: '球类 45 分钟', kcal: 280 },
+  { name: '瑜伽 30 分钟', kcal: 100 }
+];
+
+function renderExerciseCard(day, key) {
+  const list = day.exercise || [];
+  const burned = dayBurned(day);
+  return '' +
+    '<div class="meal-head">' +
+      '<div class="meal-title">运动消耗</div>' +
+      '<div class="meal-badge">−' + burned + ' kcal</div>' +
+    '</div>' +
+    (list.length
+      ? list.map((e, idx) => '' +
+          '<div class="item-row ex-row">' +
+            '<div class="item-info">' +
+              '<div class=\"item-name\">' + esc(e.name) + '</div>' +
+            '</div>' +
+            '<div class="item-kcal">−' + (e.kcal || 0) + ' kcal</div>' +
+            '<button class="item-edit" data-act="edit-ex" data-key="' + key + '" data-index="' + idx + '" aria-label="修改运动">改</button>' +
+          '</div>').join('')
+      : '<div class="muted" style="padding:4px 2px 10px">没有运动时消耗为 0；有运动可以记进来，方便算热量盈余。</div>') +
+    '<button class="btn btn-ghost" data-act="add-ex" data-key="' + key + '">＋ 添加运动</button>';
+}
+
+/** 添加/编辑运动消耗弹窗；idx 为 null 表示新增 */
+function openExerciseModal(key, idx) {
+  const day = ensureDay(key);
+  const ex = idx != null ? day.exercise[idx] : null;
+  editReturnDayKey = currentDayModalKey;
+
+  openModal('' +
+    '<div class="modal-title">' + (ex ? '修改运动' : '添加运动') + '</div>' +
+    '<div class="muted" style="margin-bottom:12px">运动会增加总消耗，热量盈余 = 已摄入 − 目标 − 运动消耗。</div>' +
+    '<div class="field-col"><label>运动项目</label>' +
+      '<input type="text" id="exName" value="' + esc(ex ? ex.name : '') + '" placeholder="例如：慢跑 30 分钟"></div>' +
+    '<div class="field-col"><label>消耗热量（kcal）</label>' +
+      '<input type="number" id="exKcal" inputmode="numeric" value="' + (ex ? ex.kcal : '') + '" placeholder="例如：250"></div>' +
+    '<div class="ex-presets">' +
+      EX_PRESETS.map((p, i) => '<button class="ex-preset" data-act="ex-preset" data-preset="' + i + '">' + esc(p.name) + ' ' + p.kcal + '</button>').join('') +
+    '</div>' +
+    '<div class="modal-actions">' +
+      (ex ? '<button class="btn btn-danger" data-act="del-ex" data-key="' + key + '" data-index="' + idx + '">删除</button>' : '') +
+      '<button class="btn btn-primary" data-act="save-ex" data-key="' + key + '" data-index="' + (idx != null ? idx : '') + '">保存</button>' +
+    '</div>');
+}
+
+function saveExercise(key, idx) {
+  const day = ensureDay(key);
+  const name = $('exName').value.trim() || '运动';
+  const kcal = Math.max(0, Math.round(Number($('exKcal').value) || 0));
+  if (idx != null && day.exercise[idx]) {
+    day.exercise[idx].name = name;
+    day.exercise[idx].kcal = kcal;
+  } else {
+    day.exercise.push({ id: uid(), name: name, kcal: kcal });
+  }
+  const returnKey = editReturnDayKey;
+  saveState();
+  closeModal();
+  renderAll();
+  if (returnKey) openDayModal(returnKey);
+}
+
+function delExercise(key, idx) {
+  const day = ensureDay(key);
+  if (!day.exercise[idx]) return;
+  day.exercise.splice(idx, 1);
+  const returnKey = editReturnDayKey;
+  saveState();
+  closeModal();
+  renderAll();
+  if (returnKey) openDayModal(returnKey);
+}
+
 /* 修改某项的实际用量/热量 */
+let editCtx = null; /* 记录当前编辑的食物项，用于克重自动换算 */
+
 function openEditItem(key, idx) {
   const day = ensureDay(key);
   const it = day.items[idx];
   if (!it) return;
   editReturnDayKey = currentDayModalKey;
+  editCtx = { key: key, idx: idx };
 
   openModal('' +
     '<div class="modal-title">' + esc(it.name) + '</div>' +
-    '<div class="muted" style="margin-bottom:12px">默认：' + esc(it.qty) + ' · ' + it.kcal + ' kcal。填写实际吃的量，留空表示按默认。</div>' +
+    '<div class="muted" style="margin-bottom:12px">默认：' + esc(it.qty) + ' · ' + it.kcal + ' kcal。填写实际吃的量，留空表示按默认。' +
+      (it.kcal100 ? '热量密度 ' + it.kcal100 + ' kcal/100g，输入克重自动换算。' : '') + '</div>' +
     '<div class="field-col"><label>实际用量</label>' +
       '<input type="text" id="editQty" value="' + esc(it.actualQty != null ? it.actualQty : '') + '" placeholder="' + esc(it.qty) + '"></div>' +
     '<div class="field-col"><label>实际热量（kcal）</label>' +
@@ -363,7 +566,9 @@ function openDayModal(key) {
 
   openModal('' +
     '<div class="modal-title">' + formatCN(key, true) + '</div>' +
-    '<div class="center muted" style="margin-bottom:12px">已摄入 ' + consumed + ' / ' + target + ' kcal</div>' +
+    '<div class="center muted" style="margin-bottom:12px">已摄入 ' + consumed + ' / ' + target + ' kcal' +
+      (dayBurned(day) ? ' · 运动 −' + dayBurned(day) + ' kcal' : '') +
+      ' · 盈余 ' + (dayBalance(day) > 0 ? '+' : '') + dayBalance(day) + ' kcal</div>' +
     '<div id="dayModalList">' + renderMealGroups(day, key, 'day-') + '</div>' +
     '<div class="card" style="margin-top:14px">' +
       '<div class="field-row">' +
@@ -539,7 +744,14 @@ function renderSettings() {
         '<input type="number" data-tfield="target" inputmode="numeric" value="' + (tpl.targetKcal || 0) + '">' +
       '</div>' +
     '</div>' +
-    '<div class="section-title">菜谱模板（新一天自动套用）</div>';
+    '<div class="section-title">菜谱模板（新一天自动套用）</div>' +
+    '<div class="card">' +
+      '<div class="field-row">' +
+        '<label>克重→热量自动换算</label>' +
+        '<input type="checkbox" class="switch" data-tfield="auto-kcal"' + (tpl.autoKcal !== false ? ' checked' : '') + '>' +
+      '</div>' +
+      '<div class="muted">开启后修改克重或「kcal/100g」会自动重算热量；食物名称能匹配食物库时自动带出热量密度（米饭/蔬菜按熟重，肉类按生重）。</div>' +
+    '</div>';
 
   html += tpl.meals.map((meal, mi) => {
     return '' +
@@ -551,7 +763,8 @@ function renderSettings() {
         meal.items.map((it) => '' +
           '<div class="tpl-item">' +
             '<input type="text" data-tfield="item-name" data-item="' + it.id + '" value="' + esc(it.name) + '" placeholder="食物">' +
-            '<input type="text" data-tfield="item-qty" data-item="' + it.id + '" value="' + esc(it.qty) + '" placeholder="用量">' +
+            '<input type="text" data-tfield="item-qty" data-item="' + it.id + '" value="' + esc(it.qty) + '" placeholder="用量（如 150g）">' +
+            '<input type="number" class="kcal100" data-tfield="item-kcal100" data-item="' + it.id + '" inputmode="decimal" value="' + (it.kcal100 || 0) + '" placeholder="kcal/100g">' +
             '<input type="number" class="kcal" data-tfield="item-kcal" data-item="' + it.id + '" inputmode="numeric" value="' + it.kcal + '" placeholder="kcal">' +
             '<button class="tpl-del" data-act="del-item" data-item="' + it.id + '" aria-label="删除">×</button>' +
           '</div>').join('') +
@@ -593,15 +806,32 @@ function handleTemplateField(input) {
   const f = input.dataset.tfield;
   if (f === 'target') {
     state.template.targetKcal = Math.max(0, Math.round(Number(input.value) || 0));
+  } else if (f === 'auto-kcal') {
+    state.template.autoKcal = !!input.checked;
   } else if (f === 'meal-name') {
     const meal = findMeal(input.dataset.meal);
     if (meal) meal.name = input.value.trim() || '餐次';
   } else if (f === 'item-name') {
     const found = findItem(input.dataset.item);
-    if (found) found.item.name = input.value.trim() || '食物';
+    if (found) {
+      found.item.name = input.value.trim() || '食物';
+      // 名称匹配到食物库时自动带出热量密度
+      const food = lookupFood(found.item.name);
+      if (food) found.item.kcal100 = food.kcal100;
+      recalcItem(found.item);
+    }
   } else if (f === 'item-qty') {
     const found = findItem(input.dataset.item);
-    if (found) found.item.qty = input.value.trim();
+    if (found) {
+      found.item.qty = input.value.trim();
+      recalcItem(found.item);
+    }
+  } else if (f === 'item-kcal100') {
+    const found = findItem(input.dataset.item);
+    if (found) {
+      found.item.kcal100 = Math.max(0, Math.round(Number(input.value) || 0));
+      recalcItem(found.item);
+    }
   } else if (f === 'item-kcal') {
     const found = findItem(input.dataset.item);
     if (found) found.item.kcal = Math.max(0, Math.round(Number(input.value) || 0));
@@ -611,6 +841,13 @@ function handleTemplateField(input) {
   saveState();
   renderToday();
   renderStats();
+}
+
+/** 自动换算开启时按「克重 × kcal/100g」重算该项热量 */
+function recalcItem(item) {
+  if (!state.template.autoKcal) return;
+  const kcal = calcKcal(item.qty, item.kcal100);
+  if (kcal != null) item.kcal = kcal;
 }
 
 function addMeal() {
@@ -635,7 +872,7 @@ function delMeal(mealId) {
 function addItem(mealId) {
   const meal = findMeal(mealId);
   if (!meal) return;
-  meal.items.push({ id: uid(), name: '新食物', qty: '100g', kcal: 100 });
+  meal.items.push({ id: uid(), name: '新食物', qty: '100g', kcal: 100, kcal100: 100 });
   saveState();
   renderAll();
 }
@@ -686,7 +923,10 @@ function handleImport(file) {
 function clearAll() {
   if (!window.confirm('确定清空所有打卡记录、体重和菜谱模板？此操作不可恢复！')) return;
   if (!window.confirm('再次确认：真的要清空全部数据吗？')) return;
-  state = { template: clone(DEFAULT_TEMPLATE), days: {} };
+  state = {
+    template: clone(DEFAULT_TEMPLATE), days: {},
+    reminders: clone(DEFAULT_REMINDERS), deviceId: state.deviceId, pushEnabled: false
+  };
   saveState();
   currentKey = todayKey();
   renderAll();
@@ -950,6 +1190,33 @@ document.addEventListener('click', (e) => {
       resetEditItem(el.dataset.key, Number(el.dataset.index));
       break;
 
+    case 'add-ex':
+      openExerciseModal(el.dataset.key || currentKey, null);
+      break;
+
+    case 'edit-ex':
+      openExerciseModal(el.dataset.key || currentKey, Number(el.dataset.index));
+      break;
+
+    case 'save-ex': {
+      const idx = el.dataset.index === '' ? null : Number(el.dataset.index);
+      saveExercise(el.dataset.key || currentKey, idx);
+      break;
+    }
+
+    case 'del-ex':
+      if (window.confirm('删除这条运动记录？')) delExercise(el.dataset.key || currentKey, Number(el.dataset.index));
+      break;
+
+    case 'ex-preset': {
+      const p = EX_PRESETS[Number(el.dataset.preset)];
+      if (p) {
+        $('exName').value = p.name;
+        $('exKcal').value = String(p.kcal);
+      }
+      break;
+    }
+
     case 'open-day':
       openDayModal(el.dataset.key);
       break;
@@ -1071,9 +1338,18 @@ document.addEventListener('change', (e) => {
   }
 });
 
-/* 输入即时保存（体重 / 备注） */
+/* 输入即时保存（体重 / 备注）+ 实际用量克重自动换算 */
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.id === 'editQty' && editCtx) {
+    const day = state.days[editCtx.key];
+    const it = day && day.items[editCtx.idx];
+    if (it && it.kcal100) {
+      const kcal = calcKcal(t.value, it.kcal100);
+      if (kcal != null) $('editKcal').value = String(kcal);
+    }
+    return;
+  }
   if (t.dataset && t.dataset.dfield) {
     const key = t.dataset.key || currentKey;
     const day = ensureDay(key);
