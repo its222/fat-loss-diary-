@@ -1,0 +1,7 @@
+# 本地密钥文件（切勿提交）
+tools/push-keys.local.json
+
+# Node 临时依赖（Actions 运行时安装）
+node_modules/
+package-lock.json
+package.json

@@ -1,0 +1,80 @@
+# 减脂打卡日记（iOS PWA）
+
+记录每日减脂菜谱打卡的手机应用。纯 HTML/CSS/JS 实现，零依赖、零构建，数据全部保存在手机本地，不上传任何服务器。
+
+## 内置菜谱（默认每日 1237 kcal）
+
+| 餐次 | 食物 | 热量 |
+|---|---|---|
+| 早餐 | 馒头 80g（熟重）176 / 水煮蛋 1个 70 / 黄瓜番茄 100g 15 | 261 kcal |
+| 上午加餐 | 原味杏仁/核桃 20g | 120 kcal |
+| 午餐 | 熟米饭 150g 174 / 鸡胸肉 100g 118 / 青菜西兰花 250g 55 / 烹调油 10g 90 | 437 kcal |
+| 晚餐 | 熟米饭 100g 116 / 瘦牛肉 80g 104 / 虾仁 60g 54 / 蔬菜 250g 55 / 烹调油 10g 90 | 419 kcal |
+
+菜谱模板、每日热量目标均可在「设置」中修改。
+
+## 功能
+
+- **今日打卡**：逐项勾选食物打卡，实时显示已摄入/剩余热量进度环；可记录当日实际用量与热量（如米饭只吃了 100g），原菜谱不变
+- **日历**：月视图显示每天完成度（全部完成 / 部分完成 / 未打卡），点任意日期可查看当天详情并补打卡
+- **统计**：连续全勤天数、近 7 天 / 本月完成率、近 30 天日均摄入、体重趋势图
+- **体重与备注**：每日可记录体重（kg）和备注
+- **每日提醒**：早餐 07:00 / 午餐 11:30 / 晚餐 17:30 系统推送提醒（可自定义时间、逐条开关），锁屏弹出通知、点击直达打卡页
+- **设置**：编辑菜谱模板、热量目标；导出 / 导入 JSON 备份；清空数据；自动跟随 iOS 深色模式
+
+## 部署到 GitHub Pages
+
+1. 仓库：`its222/fat-loss-diary-`（GitHub Pages 地址 `https://its222.github.io/fat-loss-diary-/`）。
+2. 仓库 Settings → Pages → Source 选 **Deploy from a branch**，Branch 选 `main` / `/ (root)`。
+3. 推送代码后等待 1 分钟左右，Safari 打开上述地址 → **分享 → 添加到主屏幕**。
+
+> ⚠️ **从局域网迁移数据**：localStorage 按「域名」隔离，从 `http://192.168.x.x:8080` 换到 GitHub Pages 后旧数据不会自动跟过来。请先在旧地址的「设置 → 导出数据」保存 JSON，再在新地址「设置 → 导入数据」恢复。
+
+## 每日提醒设置（Web Push）
+
+iOS 主屏 PWA 的定时提醒需要「App 订阅 + 外部定时发送器」两部分：
+
+1. **生成密钥**（已生成，若要重来）：`node tools/gen-push-keys.js`，密钥存于 `tools/push-keys.local.json`（已 gitignore）。
+2. **配置 Secrets**：仓库 Settings → Secrets and variables → Actions，添加三个 Secrets：
+   - `VAPID_PUBLIC_KEY`
+   - `VAPID_PRIVATE_KEY`
+   - `PUSH_RSA_PRIVATE_KEY`
+
+   （值见 `tools/push-keys.local.json`）
+3. **生成 GitHub 令牌**（App 端用，把订阅写回仓库）：
+   - Fine-grained token：仅勾选仓库 `fat-loss-diary-`，权限 **Contents: Read and write**（如需 App 自己部署 Pages 再加 Workflows: Read and write）；
+   - 或 Classic token：勾选 `repo`。
+4. **App 内开启**：设置 → 每日提醒 → 粘贴令牌并保存 → 点「开启每日提醒」→ 允许通知。
+5. **发送原理**：GitHub Actions 每 30 分钟运行 `scripts/remind.js`（北京时间匹配提醒时刻，2 小时内补发容忍延迟），读取 `data/subs/` 下加密订阅（AES-GCM + RSA-OAEP，私钥只在 Actions Secrets），用 `web-push` 发送。仓库 Actions 页点「每日提醒推送 → Run workflow」可发一条测试通知验证链路。
+
+## 数据与备份
+
+- 数据保存在浏览器 localStorage 中（键名 `fatLossDiary_v1`），仅本机可见。
+- 提醒订阅经加密后存于仓库 `data/subs/<设备ID>.json`（不含打卡内容，仅推送端点与提醒时间）。
+- 建议定期在「设置 → 导出数据」生成 JSON 备份；换机或清理浏览器数据前，先导入恢复。
+
+## 开发与测试
+
+```bash
+node tools/gen-icons.js       # 重新生成 App 图标
+node tools/smoke-test.js      # 冒烟测试（29 项断言）
+node tools/test-push-crypto.js # 推送加解密往返测试（5 项断言，需先生成密钥）
+```
+
+## 文件结构
+
+```
+index.html                   页面骨架
+styles.css                   样式（含深色模式、刘海/底部安全区适配）
+app.js                       全部业务逻辑（含提醒/推送前端）
+manifest.webmanifest         PWA 清单
+sw.js                        Service Worker（离线缓存 + 推送通知）
+icons/                       App 图标（180/192/512）
+data/subs/                   加密推送订阅（App 自动提交）
+scripts/remind.js            推送发送脚本（Actions 定时运行）
+.github/workflows/remind.yml 定时推送工作流
+tools/gen-icons.js           图标生成脚本
+tools/gen-push-keys.js       推送密钥生成脚本
+tools/smoke-test.js          冒烟测试
+tools/test-push-crypto.js    推送加解密往返测试
+```

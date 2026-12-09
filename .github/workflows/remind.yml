@@ -1,0 +1,52 @@
+name: 每日提醒推送
+
+on:
+  schedule:
+    # 每 30 分钟运行一次（UTC）；脚本按北京时间匹配提醒时刻后发送
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: '发送一条测试通知'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安装 web-push
+        run: npm install --no-save web-push
+
+      - name: 发送提醒
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_RSA_PRIVATE_KEY: ${{ secrets.PUSH_RSA_PRIVATE_KEY }}
+        run: |
+          if [ "${{ github.event.inputs.test }}" = "true" ]; then
+            node scripts/remind.js --test
+          else
+            node scripts/remind.js
+          fi
+
+      - name: 保存发送状态（去重标记）
+        run: |
+          if git status --porcelain | grep -q data/sent-state.json; then
+            git config user.name "remind-bot"
+            git config user.email "remind-bot@users.noreply.github.com"
+            git add data/sent-state.json
+            git commit -m "chore: 更新提醒发送状态 [skip ci]"
+            git push
+          fi

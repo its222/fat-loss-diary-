@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>减脂打卡日记</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="减脂打卡">
+<meta name="theme-color" content="#f2f4f3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="app-header">
+    <h1 id="pageTitle">今日打卡</h1>
+  </header>
+
+  <main id="main">
+    <!-- 今日打卡 -->
+    <section id="view-today" class="view active">
+      <div class="day-nav">
+        <button class="day-nav-btn" data-act="prev-day" aria-label="前一天">‹</button>
+        <div class="day-nav-label" id="todayDateLabel"></div>
+        <button class="day-nav-btn" data-act="next-day" id="nextDayBtn" aria-label="后一天">›</button>
+      </div>
+
+      <div class="card progress-card">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120" class="ring">
+            <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+            <circle class="ring-fg" id="kcalRingFg" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-kcal" id="ringKcal">0</div>
+            <div class="ring-label">已摄入 kcal</div>
+          </div>
+        </div>
+        <div class="progress-info">
+          <div class="pi-row"><span>热量目标</span><b id="targetKcalLabel">1237</b></div>
+          <div class="pi-row"><span>剩余可吃</span><b id="remainKcalLabel">1237</b></div>
+          <div class="pi-row"><span>打卡进度</span><b id="doneCountLabel">0/0 项</b></div>
+        </div>
+      </div>
+
+      <div id="mealList"></div>
+
+      <div class="card">
+        <div class="field-row">
+          <label for="weightInput">今日体重（kg）</label>
+          <input type="number" id="weightInput" data-dfield="weight" inputmode="decimal" step="0.1" min="20" max="300" placeholder="选填">
+        </div>
+        <div class="field-col">
+          <label for="noteInput">备注</label>
+          <textarea id="noteInput" data-dfield="note" rows="3" placeholder="选填，例如：今天聚餐，晚餐换了…"></textarea>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- 日历 -->
+    <section id="view-calendar" class="view">
+      <div class="cal-nav">
+        <button class="day-nav-btn" data-act="month-prev" aria-label="上个月">‹</button>
+        <div class="cal-title" id="calTitle"></div>
+        <button class="day-nav-btn" data-act="month-next" aria-label="下个月">›</button>
+      </div>
+      <div class="card cal-card">
+        <div class="cal-weekdays" id="calWeekdays"></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-legend">
+          <span><i class="dot dot-full"></i>全部完成</span>
+          <span><i class="dot dot-partial"></i>部分完成</span>
+          <span><i class="dot dot-none"></i>未打卡</span>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- 统计 -->
+    <section id="view-stats" class="view">
+      <div id="statsContent"></div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="view-settings" class="view">
+      <div id="settingsContent"></div>
+      <div class="spacer"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-act="tab" data-view="today">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.4l2.5 2.5 4.7-5.2"/></svg>
+      <span>今日</span>
+    </button>
+    <button class="tab" data-act="tab" data-view="calendar">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+      <span>日历</span>
+    </button>
+    <button class="tab" data-act="tab" data-view="stats">
+      <svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>
+      <span>统计</span>
+    </button>
+    <button class="tab" data-act="tab" data-view="settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+</div>
+
+<div id="modalRoot" class="modal-root hidden">
+  <div class="modal-backdrop" data-act="modal-close"></div>
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
