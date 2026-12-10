@@ -290,5 +290,37 @@ const migrated2 = vm.runInContext('migrate({template:{targetKcal:1000,meals:[]},
 assert(Array.isArray(migrated2.foodDb) && migrated2.foodDb.length > 0, '旧数据迁移补热量表');
 assert(vm.runInContext('typeof renderFoodDbCard()', sandbox) === 'string', '热量表设置卡片渲染成功');
 
+console.log('16. 餐次小计与菜谱合计');
+// 回到默认菜谱再验证（早餐 264 / 加餐 120 / 午餐 439 / 晚餐 424 / 合计 1247）
+vm.runInContext('resetTemplate()', sandbox);
+assert(vm.runInContext('tplMealKcal("breakfast")', sandbox) === 264, '早餐小计 = 264（178+70+16）');
+assert(vm.runInContext('tplMealKcal("snack")', sandbox) === 120, '上午加餐小计 = 120');
+assert(vm.runInContext('tplMealKcal("lunch")', sandbox) === 439, '午餐小计 = 439（174+120+55+90）');
+assert(vm.runInContext('tplMealKcal("dinner")', sandbox) === 424, '晚餐小计 = 424（116+112+51+55+90）');
+assert(vm.runInContext('tplTotalKcal()', sandbox) === 1247, '菜谱合计 = 1247');
+// 修改单项 → 小计与合计联动
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-qty",item:"m5"},value:"200g"})', sandbox);
+assert(vm.runInContext('tplMealKcal("lunch")', sandbox) === 497, '改 200g 熟米饭后午餐小计 = 497（232+120+55+90）');
+assert(vm.runInContext('tplTotalKcal()', sandbox) === 1305, '菜谱合计联动 = 1305');
+// 手动改单项热量也联动
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-kcal",item:"m5"},value:"100"})', sandbox);
+assert(vm.runInContext('tplMealKcal("lunch")', sandbox) === 365, '手动改 100 kcal 后午餐小计 = 365');
+// 就地刷新 DOM 显示（不重渲染不丢焦点）
+vm.runInContext('syncTplSums()', sandbox);
+assert(documentStub.getElementById('mealSum_lunch').textContent === '小计 365 kcal', '午餐小计行就地更新为 365');
+assert(documentStub.getElementById('tplTotal').innerHTML.indexOf('1173') >= 0, '合计行就地更新为 1173');
+assert(documentStub.getElementById('tplTotal').innerHTML.indexOf('目标 999') >= 0, '合计行显示热量目标 999（测试14改过）');
+// 渲染输出包含小计/合计元素
+vm.runInContext('renderSettings()', sandbox);
+const settingsHtml = documentStub.getElementById('settingsContent').innerHTML;
+assert(settingsHtml.indexOf('mealSum_breakfast') >= 0, '设置页渲染出餐次小计行');
+assert(settingsHtml.indexOf('tplTotal') >= 0, '设置页渲染出菜谱合计行');
+// 增删食物后 renderAll 自然刷新统计
+vm.runInContext('addItem("snack")', sandbox);
+assert(vm.runInContext('tplMealKcal("snack")', sandbox) === 220, '加餐添加食物后小计 = 220');
+vm.runInContext('delItem(state.template.meals[1].items[state.template.meals[1].items.length-1].id)', sandbox);
+assert(vm.runInContext('tplMealKcal("snack")', sandbox) === 120, '删除后小计回 120');
+assert(vm.runInContext('tplTotalKcal()', sandbox) === 1173, '合计保持 1173');
+
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);

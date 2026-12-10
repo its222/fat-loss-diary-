@@ -377,6 +377,28 @@ textarea { resize: none; margin-top: 8px; }
 .tpl-item input { padding: 8px 8px; font-size: 13px; min-width: 0; }
 .tpl-item input.kcal, .tpl-item input.kcal100 { text-align: right; }
 
+.meal-sum {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  text-align: right;
+}
+
+.tpl-total {
+  margin: 6px 2px 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  font-size: 15px;
+  text-align: center;
+  color: var(--text);
+}
+.tpl-total b { font-size: 20px; color: var(--accent-strong); }
+
 .tpl-del {
   width: 36px;
   height: 36px;

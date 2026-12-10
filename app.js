@@ -860,6 +860,7 @@ function renderSettings() {
             '<input type="number" class="kcal" data-tfield="item-kcal" data-item="' + it.id + '" inputmode="numeric" value="' + it.kcal + '" placeholder="kcal">' +
             '<button class="tpl-del" data-act="del-item" data-item="' + it.id + '" aria-label="删除">×</button>' +
           '</div>').join('') +
+        '<div class="meal-sum" id="mealSum_' + meal.id + '">小计 ' + tplMealKcal(meal.id) + ' kcal</div>' +
         '<button class="btn btn-ghost" data-act="add-item" data-meal="' + meal.id + '">＋ 添加食物</button>' +
         (tpl.meals.length > 1
           ? '<button class="btn btn-danger" data-act="del-meal" data-meal="' + meal.id + '">删除「' + esc(meal.name) + '」</button>'
@@ -868,6 +869,7 @@ function renderSettings() {
   }).join('');
 
   html += '' +
+    '<div class="tpl-total" id="tplTotal">菜谱合计 <b>' + tplTotalKcal() + '</b> kcal（目标 ' + (tpl.targetKcal || 0) + ' kcal）</div>' +
     '<button class="btn btn-ghost" data-act="add-meal">＋ 添加餐次</button>' +
     '<button class="btn btn-ghost" data-act="reset-template">恢复默认食谱</button>' +
     renderFoodDbCard() +
@@ -936,6 +938,7 @@ function handleTemplateField(input) {
     return;
   }
   saveState();
+  syncTplSums();
   renderToday();
   renderStats();
 }
@@ -947,6 +950,31 @@ function syncTplRow(item, srcInput) {
   const kcalEl = document.querySelector('[data-tfield="item-kcal"][data-item="' + item.id + '"]');
   if (kcal100El && kcal100El !== srcInput) kcal100El.value = String(item.kcal100 || 0);
   if (kcalEl && kcalEl !== srcInput) kcalEl.value = String(item.kcal);
+}
+
+/** 单个餐次小计热量 */
+function tplMealKcal(mealId) {
+  const meal = findMeal(mealId);
+  if (!meal) return 0;
+  return meal.items.reduce((s, it) => s + (Number(it.kcal) || 0), 0);
+}
+
+/** 菜谱模板总热量 */
+function tplTotalKcal() {
+  return state.template.meals.reduce((s, m) => s + tplMealKcal(m.id), 0);
+}
+
+/** 就地刷新各餐次小计与菜谱合计显示（不整页重渲染，避免输入框丢焦点） */
+function syncTplSums() {
+  if (!state.template || !state.template.meals) return;
+  for (const meal of state.template.meals) {
+    const el = typeof $ === 'function' ? $('mealSum_' + meal.id) : null;
+    if (el) el.textContent = '小计 ' + tplMealKcal(meal.id) + ' kcal';
+  }
+  const totalEl = typeof $ === 'function' ? $('tplTotal') : null;
+  if (totalEl) {
+    totalEl.innerHTML = '菜谱合计 <b>' + tplTotalKcal() + '</b> kcal（目标 ' + (state.template.targetKcal || 0) + ' kcal）';
+  }
 }
 
 /** 自动换算开启时按「克重 × kcal/100g」重算该项热量 */
