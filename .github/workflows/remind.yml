@@ -3,6 +3,7 @@ name: 每日提醒推送
 on:
   schedule:
     # 每 30 分钟运行一次（UTC）；脚本按北京时间匹配提醒时刻后发送
+    # 注意：GitHub 免费计划的 schedule 常延迟 1~2 小时，脚本已把补发窗口放宽到 4 小时
     - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
@@ -14,17 +15,23 @@ on:
 permissions:
   contents: write
 
+# 防止重叠：定时触发 + 手动测试撞车时排队而非并行，避免发送状态提交冲突
+concurrency:
+  group: remind-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   remind:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: 安装 Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
 
       - name: 安装 web-push
         run: npm install --no-save web-push
@@ -48,5 +55,6 @@ jobs:
             git config user.email "remind-bot@users.noreply.github.com"
             git add data/sent-state.json
             git commit -m "chore: 更新提醒发送状态 [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
             git push
           fi

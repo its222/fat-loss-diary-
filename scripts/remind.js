@@ -13,7 +13,7 @@ let webpush = null; // web-push 仅在实际发送时需要（Actions 运行时�
 const TZ = 'Asia/Shanghai';
 const SUB_DIR = path.join(__dirname, '..', 'data', 'subs');
 const STATE_FILE = path.join(__dirname, '..', 'data', 'sent-state.json');
-const DUE_WINDOW_MIN = 120; // 提醒时刻后 2 小时内补发（容忍 Actions 延迟），之后放弃
+const DUE_WINDOW_MIN = 240; // 提醒时刻后 4 小时内补发（GitHub 免费计划定时任务实际常延迟 1~2 小时），之后放弃
 const isTest = process.argv.includes('--test');
 
 /* ---------- 时间（北京时间） ---------- */
@@ -35,10 +35,28 @@ function parseTime(t) {
   return p[0] * 60 + p[1];
 }
 
+/* ---------- 密钥清洗（Secrets 粘贴常带引号/换行/标准 Base64 填充） ---------- */
+function cleanB64Url(s) {
+  return String(s == null ? '' : s)
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\s+/g, '')
+    .replace(/=+$/, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
+function cleanB64(s) {
+  return String(s == null ? '' : s)
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\s+/g, '');
+}
+
 /* ---------- 解密订阅（与 app.js encryptSubscription 对应） ---------- */
 function decryptRecord(rec) {
   const priv = crypto.createPrivateKey({
-    key: Buffer.from(process.env.PUSH_RSA_PRIVATE_KEY, 'base64'),
+    key: Buffer.from(cleanB64(process.env.PUSH_RSA_PRIVATE_KEY), 'base64'),
     format: 'der', type: 'pkcs8'
   });
   const aesKey = crypto.privateDecrypt(
@@ -81,25 +99,44 @@ function saveState(st) {
   fs.writeFileSync(STATE_FILE, JSON.stringify(out, null, 2));
 }
 
+function buildPayload(r) {
+  return JSON.stringify({
+    title: (r.emoji || '⏰') + ' 该' + (/餐|加餐/.test(r.label) ? '吃' : '') + r.label + '啦',
+    body: r.text || '记得打卡记录哦～',
+    url: './index.html',
+    tag: r.id
+  });
+}
+
 /* ---------- 发送 ---------- */
 async function main() {
   webpush = require('web-push');
-  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.PUSH_RSA_PRIVATE_KEY) {
-    console.error('缺少 Secrets：VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / PUSH_RSA_PRIVATE_KEY');
-    process.exit(1);
+  /* Secrets 粘贴常混入引号/换行/标准 Base64 充（web-push 认无填充 base64url），先清洗 */
+  const vapidPub = cleanB64Url(process.env.VAPID_PUBLIC_KEY);
+  const vapidPriv = cleanB64Url(process.env.VAPID_PRIVATE_KEY);
+  const rsaPriv = cleanB64(process.env.PUSH_RSA_PRIVATE_KEY);
+  if (!vapidPub || !vapidPriv || !rsaPriv) {
+    const msg = '缺少 Secrets：VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / PUSH_RSA_PRIVATE_KEY（Settings → Secrets and variables → Actions）';
+    if (isTest) { console.error(msg); process.exit(1); }
+    console.log('::warning::' + msg + '，本次跳过发送。');
+    return;
   }
-  webpush.setVapidDetails(
-    'mailto:fat-loss-diary@users.noreply.github.com',
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY
-  );
+  process.env.PUSH_RSA_PRIVATE_KEY = rsaPriv; /* decryptRecord 用清洗后的私钥 */
+  try {
+    webpush.setVapidDetails('mailto:fat-loss-diary@users.noreply.github.com', vapidPub, vapidPriv);
+  } catch (e) {
+    const msg = 'VAPID 密钥无效：' + (e && e.message) + '。请检查 Secrets 是否为 tools/push-keys.local.json 中的原值（勿带引号/空格/换行/等号）';
+    if (isTest) { console.error(msg); process.exit(1); }
+    console.log('::error::' + msg);
+    return;
+  }
 
   const subs = loadSubs();
   if (subs.length === 0) { console.log('data/subs 目录为空，暂无订阅。'); return; }
 
   const now = beijingNow();
   const sent = loadState();
-  let sentCount = 0;
+  let sentCount = 0, sendErrors = 0;
 
   for (const rec of subs) {
     const reminders = (rec.reminders || []).filter((r) => r && r.enabled !== false);
@@ -118,12 +155,7 @@ async function main() {
     if (due.length === 0) continue;
 
     for (const r of due) {
-      const payload = JSON.stringify({
-        title: (r.emoji || '⏰') + ' 该' + (/餐|加餐/.test(r.label) ? '吃' : '') + r.label + '啦',
-        body: r.text || '记得打卡记录哦～',
-        url: './index.html',
-        tag: r.id
-      });
+      const payload = buildPayload(r);
       try {
         await webpush.sendNotification(rec.subscription, payload, {
           TTL: 3600,
@@ -137,6 +169,7 @@ async function main() {
         if (code === 404 || code === 410) {
           console.log('订阅已失效（' + code + '），设备 ' + rec.deviceId + '，请在 App 里重新开启提醒。');
         } else {
+          sendErrors++;
           console.error('发送失败 [' + r.label + ']: ' + (e && e.message ? e.message : e));
         }
       }
@@ -145,10 +178,14 @@ async function main() {
 
   saveState(sent);
   console.log('本次运行发送 ' + sentCount + ' 条通知（北京时间 ' + now.date + '）');
+  if (sendErrors > 0) {
+    console.log('::warning::' + sendErrors + ' 通知发送失败（详见上方日志）。');
+    if (isTest) process.exit(1);
+  }
 }
 
 if (require.main === module) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
 
-module.exports = { decryptRecord, beijingNow, parseTime };
+module.exports = { decryptRecord, beijingNow, parseTime, cleanB64Url, cleanB64, buildPayload };

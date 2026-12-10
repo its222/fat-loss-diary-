@@ -66,12 +66,21 @@ iOS 主屏 PWA 的定时提醒需要「App 订阅 + 外部定时发送器」两�
    - `VAPID_PRIVATE_KEY`
    - `PUSH_RSA_PRIVATE_KEY`
 
-   （值见 `tools/push-keys.local.json`）
+   （值见 `tools/push-keys.local.json`。**粘贴时确保是原值**：不要带引号、首尾空格或换行；脚本会自动清洗标准 Base64 的 `=` 填充与 `+/` 字符，但值本身不能被截断或复制错位。）
 3. **生成 GitHub 令牌**（App 端用，把订阅写回仓库）：
    - Fine-grained token：仅勾选仓库 `fat-loss-diary-`，权限 **Contents: Read and write**（如需 App 自己部署 Pages 再加 Workflows: Read and write）；
    - 或 Classic token：勾选 `repo`。
 4. **App 内开启**：设置 → 每日提醒 → 粘贴令牌并保存 → 点「开启每日提醒」→ 允许通知。
-5. **发送原理**：GitHub Actions 每 30 分钟运行 `scripts/remind.js`（北京时间匹配提醒时刻，2 小时内补发容忍延迟），读取 `data/subs/` 下加密订阅（AES-GCM + RSA-OAEP，私钥只在 Actions Secrets），用 `web-push` 发送。仓库 Actions 页点「每日提醒推送 → Run workflow」可发一条测试通知验证链路。
+5. **发送原理**：GitHub Actions 每 30 分钟运行 `scripts/remind.js`（北京时间匹配提醒时刻，4 小时内补发容忍延迟——GitHub 免费计划的定时任务实际常延迟 1~2 小时），读取 `data/subs/` 下加密订阅（AES-GCM + RSA-OAEP，私钥只在 Actions Secrets），用 `web-push` 发送。仓库 Actions 页点「每日提醒推送 → Run workflow」可发一条测试通知验证链路。
+
+### 推送故障排查
+
+- **收到的是 GitHub 的「workflow 失败」邮件、手机没有系统通知**：那是 Actions 的失败通知邮件，不是提醒本身。点邮件里的链接或仓库 Actions 页看日志。
+  - 日志出现 `Vapid private key must be a URL safe Base 64`：`VAPID_PRIVATE_KEY` Secret 值格式不对（常见于粘贴时带引号/换行，或复制成了公钥）。重新粘贴 `tools/push-keys.local.json` 里的 `VAPID_PRIVATE_KEY` 原值。
+  - 日志出现 `缺少 Secrets` 或 `VAPID 密钥无效` 的 `::error::`/`::warning::` 注释：按提示检查三个 Secrets 是否齐全、值是否对应同一套密钥（三个值必须来自**同一次** `gen-push-keys.js` 生成的文件）。
+  - 日志出现 `订阅已失效（404/410）`：推送端点过期，在 App 里关掉再重开「每日提醒」。
+- **验证链路**：仓库 Actions 页 →「每日提醒推送」→ Run workflow → 勾选 test → Run。手机收到「🔧 该测试啦」即链路正常（推送经 Apple/FCM 服务器，网络差时可能延迟几分钟）。
+- **本地调试**：`node tools/push-keys.local.json` 里的密钥导出为环境变量后运行 `node scripts/remind.js --test`（订阅文件是密文，必须有 `PUSH_RSA_PRIVATE_KEY` 才能解密发送）。
 
 ## 数据与备份
 
@@ -83,7 +92,7 @@ iOS 主屏 PWA 的定时提醒需要「App 订阅 + 外部定时发送器」两�
 
 ```bash
 node tools/gen-icons.js       # 重新生成 App 图标
-node tools/smoke-test.js      # 冒烟测试（29 项断言）
+node tools/smoke-test.js      # 冒烟测试（109 项断言）
 node tools/test-push-crypto.js # 推送加解密往返测试（5 项断言，需先生成密钥）
 ```
 

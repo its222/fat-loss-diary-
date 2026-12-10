@@ -322,5 +322,20 @@ vm.runInContext('delItem(state.template.meals[1].items[state.template.meals[1].i
 assert(vm.runInContext('tplMealKcal("snack")', sandbox) === 120, '删除后小计回 120');
 assert(vm.runInContext('tplTotalKcal()', sandbox) === 1173, '合计保持 1173');
 
+console.log('17. 提醒脚本辅助函数（scripts/remind.js）');
+const remind = require(path.join(__dirname, '..', 'scripts', 'remind.js'));
+assert(remind.parseTime('07:00') === 420, 'parseTime("07:00") = 420');
+assert(remind.parseTime('23:59') === 1439, 'parseTime("23:59") = 1439');
+assert(remind.parseTime('bad') === null && remind.parseTime('') === null, 'parseTime 非法输入返回 null');
+assert(remind.cleanB64Url('  "ABcd-123="\n') === 'ABcd-123', 'cleanB64Url：去引号/空白/结尾等号');
+assert(remind.cleanB64Url('ab+/cd==') === 'ab-_cd', 'cleanB64Url：标准 Base64 → base64url');
+assert(remind.cleanB64(' abc\nDEF= ') === 'abcDEF=', 'cleanB64：去空白引号但保留填充等号');
+const p = JSON.parse(remind.buildPayload({ id: 'lunch', label: '午餐', emoji: '🍱', text: 'x' }));
+assert(p.title === '🍱 该吃午餐啦' && p.tag === 'lunch', 'buildPayload：餐次标题带「吃」');
+const p2 = JSON.parse(remind.buildPayload({ id: 'w', label: '喝水', text: '' }));
+assert(p2.title === '⏰ 该喝水啦' && p2.body === '记得打卡记录哦～', 'buildPayload：非餐次无「吃」+ 默认文案');
+const nowCN = remind.beijingNow();
+assert(/^\d{4}-\d{2}-\d{2}$/.test(nowCN.date) && nowCN.minutes >= 0 && nowCN.minutes < 1440, 'beijingNow 返回北京时间 date/minutes');
+
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);
