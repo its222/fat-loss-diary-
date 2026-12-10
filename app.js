@@ -34,6 +34,15 @@ const FOOD_DB = [
   { name: '土豆',     keys: ['土豆', '马铃薯'],                    kcal100: 87,  basis: '熟重', src: 'USDA（potato, boiled）' },
   { name: '玉米',     keys: ['玉米'],                             kcal100: 96,  basis: '熟重', src: 'USDA（sweet corn, boiled）' },
 
+  { name: '熟面条',   keys: ['面条', '挂面', '拉面', '汤面', '拌面', '煮面'], kcal100: 110, basis: '熟重', src: '中国食物成分表（面条，煮）' },
+  { name: '白面包',   keys: ['白面包', '白吐司'],                    kcal100: 265, basis: '即食', src: 'USDA（bread, white）' },
+  { name: '小米粥',   keys: ['小米粥'],                             kcal100: 46,  basis: '熟重', src: '中国食物成分表' },
+  { name: '白米粥',   keys: ['白米粥', '白粥', '稀饭', '大米粥'],     kcal100: 46,  basis: '熟重', src: '中国食物成分表（约）' },
+  { name: '紫薯',     keys: ['紫薯'],                               kcal100: 86,  basis: '熟重', src: '约（与红薯相近）' },
+  { name: '山药',     keys: ['山药'],                               kcal100: 57,  basis: '熟重', src: '中国食物成分表（蒸山药）' },
+  { name: '南瓜',     keys: ['南瓜'],                               kcal100: 26,  basis: '熟重', src: 'USDA（pumpkin, boiled）' },
+  { name: '藜麦',     keys: ['藜麦'],                               kcal100: 120, basis: '熟重', src: 'USDA（quinoa, cooked）' },
+
   // 蛋白质（肉类按生重）
   { name: '鸡胸肉',   keys: ['鸡胸肉', '鸡胸', '鸡胸脯肉'],         kcal100: 120, basis: '生重', src: 'USDA SR Legacy（501kJ ≈ 120kcal）' },
   { name: '瘦牛肉',   keys: ['瘦牛肉', '牛肉', '牛里脊'],           kcal100: 140, basis: '生重', src: 'USDA 牛里脊纯瘦（584kJ ≈ 140kcal）' },
@@ -41,6 +50,16 @@ const FOOD_DB = [
   { name: '三文鱼',   keys: ['三文鱼', '鲑鱼'],                    kcal100: 208, basis: '生重', src: 'USDA（salmon, raw）' },
   { name: '鸡蛋',     keys: ['水煮蛋', '煮蛋', '鸡蛋', '蛋'],       kcal100: 155, basis: '熟重', src: 'USDA（egg, boiled；1 个约 50g）' },
   { name: '北豆腐',   keys: ['北豆腐', '豆腐'],                    kcal100: 116, basis: '—',   src: '中国食物成分表' },
+
+  { name: '鸡腿肉',   keys: ['鸡腿肉', '去皮鸡腿'],                 kcal100: 121, basis: '生重', src: 'USDA（chicken thigh, meat only, raw）' },
+  { name: '猪里脊',   keys: ['猪里脊', '瘦猪肉', '里脊'],            kcal100: 122, basis: '生重', src: 'USDA（pork tenderloin, raw）' },
+  { name: '羊肉',     keys: ['羊肉', '羊里脊'],                     kcal100: 118, basis: '生重', src: '中国食物成分表（羊肉，瘦）' },
+  { name: '金枪鱼',   keys: ['金枪鱼', '吞拿鱼'],                   kcal100: 116, basis: '—',   src: 'USDA（tuna, canned in water）' },
+  { name: '鳕鱼',     keys: ['鳕鱼'],                               kcal100: 88,  basis: '生重', src: 'USDA（cod, raw）' },
+  { name: '蛋清',     keys: ['蛋清', '蛋白'],                       kcal100: 52,  basis: '—',   src: 'USDA（egg white）' },
+  { name: '无糖豆浆', keys: ['豆浆', '豆奶'],                       kcal100: 33,  basis: '—',   src: 'USDA（soy milk, unsweetened）' },
+  { name: '豆腐干',   keys: ['豆腐干', '豆干', '香干'],              kcal100: 140, basis: '—',   src: '中国食物成分表' },
+  { name: '南豆腐',   keys: ['南豆腐', '嫩豆腐', '内酯豆腐'],        kcal100: 57,  basis: '—',   src: '中国食物成分表' },
 
   // 蔬菜水果
   { name: '西兰花',   keys: ['西兰花'],                           kcal100: 35,  basis: '熟重', src: 'USDA（broccoli, boiled）' },
@@ -52,12 +71,49 @@ const FOOD_DB = [
   { name: '苹果',     keys: ['苹果'],                             kcal100: 52,  basis: '生',   src: 'USDA' },
   { name: '香蕉',     keys: ['香蕉'],                             kcal100: 89,  basis: '生',   src: 'USDA' },
 
+  { name: '胡萝卜',   keys: ['胡萝卜'],                             kcal100: 41,  basis: '生',   src: 'USDA（carrot, raw）' },
+  { name: '芹菜',     keys: ['芹菜'],                               kcal100: 14,  basis: '生',   src: 'USDA（celery, raw）' },
+  { name: '绿豆芽',   keys: ['豆芽', '绿豆芽', '黄豆芽'],            kcal100: 31,  basis: '生',   src: 'USDA（mung bean sprouts, raw）' },
+  { name: '鲜蘑菇',   keys: ['蘑菇', '口蘑', '白蘑菇', '香菇', '杏鲍菇', '蟹味菇'], kcal100: 22, basis: '生', src: 'USDA（mushroom, raw；干香菇另计）' },
+  { name: '洋葱',     keys: ['洋葱'],                               kcal100: 40,  basis: '生',   src: 'USDA（onion, raw）' },
+  { name: '芦笋',     keys: ['芦笋'],                               kcal100: 20,  basis: '熟重', src: 'USDA（asparagus, boiled）' },
+  { name: '冬瓜',     keys: ['冬瓜'],                               kcal100: 12,  basis: '熟重', src: '中国食物成分表' },
+  { name: '莲藕',     keys: ['莲藕', '藕'],                         kcal100: 73,  basis: '熟重', src: '中国食物成分表（熟藕约）' },
+  { name: '白菜',     keys: ['白菜', '大白菜', '娃娃菜'],            kcal100: 17,  basis: '生',   src: '中国食物成分表' },
+  { name: '圆白菜',   keys: ['圆白菜', '卷心菜', '包菜'],            kcal100: 25,  basis: '生',   src: 'USDA（cabbage, raw）' },
+  { name: '韭菜',     keys: ['韭菜'],                               kcal100: 26,  basis: '生',   src: '中国食物成分表' },
+  { name: '蓝莓',     keys: ['蓝莓'],                               kcal100: 57,  basis: '生',   src: 'USDA（blueberries）' },
+  { name: '葡萄',     keys: ['葡萄', '提子'],                       kcal100: 67,  basis: '生',   src: 'USDA（grapes）' },
+  { name: '橙子',     keys: ['橙子', '脐橙'],                       kcal100: 47,  basis: '生',   src: 'USDA（orange, raw）' },
+  { name: '梨',       keys: ['梨', '雪梨', '鸭梨', '梨子'],          kcal100: 57,  basis: '生',   src: 'USDA（pear, raw）' },
+  { name: '猕猴桃',   keys: ['猕猴桃', '奇异果'],                   kcal100: 61,  basis: '生',   src: 'USDA（kiwifruit）' },
+  { name: '西瓜',     keys: ['西瓜'],                               kcal100: 30,  basis: '生',   src: 'USDA（watermelon）' },
+  { name: '草莓',     keys: ['草莓'],                               kcal100: 32,  basis: '生',   src: 'USDA（strawberries）' },
+  { name: '桃子',     keys: ['桃子', '水蜜桃', '黄桃'],              kcal100: 39,  basis: '生',   src: 'USDA（peach, raw）' },
+  { name: '火龙果',   keys: ['火龙果'],                             kcal100: 55,  basis: '生',   src: '约' },
+  { name: '芒果',     keys: ['芒果'],                               kcal100: 60,  basis: '生',   src: 'USDA（mango, raw）' },
+  { name: '樱桃',     keys: ['樱桃', '车厘子'],                     kcal100: 63,  basis: '生',   src: 'USDA（sweet cherries）' },
+  { name: '柚子',     keys: ['柚子', '西柚'],                       kcal100: 42,  basis: '生',   src: '中国食物成分表' },
+
   // 坚果 / 乳制品 / 油脂
   { name: '杏仁',     keys: ['杏仁', '巴旦木'],                    kcal100: 579, basis: '—',   src: 'USDA（almonds）' },
   { name: '核桃',     keys: ['核桃'],                             kcal100: 654, basis: '—',   src: 'USDA（walnuts）' },
   { name: '全脂牛奶', keys: ['全脂牛奶', '牛奶'],                  kcal100: 61,  basis: '—',   src: 'USDA（milk, whole）' },
   { name: '无糖酸奶', keys: ['无糖酸奶', '酸奶'],                  kcal100: 60,  basis: '—',   src: 'USDA（yogurt, plain）' },
-  { name: '烹调油',   keys: ['烹调油', '食用油', '橄榄油', '油'],   kcal100: 899, basis: '—',   src: '中国食物成分表（约 900）' }
+  { name: '烹调油',   keys: ['烹调油', '食用油', '橄榄油', '油'],   kcal100: 899, basis: '—',   src: '中国食物成分表（约 900）' },
+  { name: '花生',     keys: ['花生', '花生米'],                     kcal100: 567, basis: '—',   src: 'USDA（peanuts）' },
+  { name: '腰果',     keys: ['腰果'],                               kcal100: 553, basis: '—',   src: 'USDA（cashews）' },
+  { name: '开心果',   keys: ['开心果'],                             kcal100: 560, basis: '—',   src: 'USDA（pistachios）' },
+  { name: '奶酪',     keys: ['奶酪', '芝士'],                       kcal100: 403, basis: '—',   src: 'USDA（cheddar cheese）' },
+  { name: '低脂牛奶', keys: ['低脂牛奶', '低脂奶'],                 kcal100: 50,  basis: '—',   src: 'USDA（milk, 2% fat）' },
+  { name: '脱脂牛奶', keys: ['脱脂牛奶', '脱脂奶'],                 kcal100: 34,  basis: '—',   src: 'USDA（milk, skim）' },
+  { name: '黑巧克力', keys: ['黑巧克力', '巧克力'],                 kcal100: 598, basis: '—',   src: 'USDA（dark chocolate 70-85%）' },
+  { name: '蜂蜜',     keys: ['蜂蜜'],                               kcal100: 304, basis: '—',   src: 'USDA（honey）' },
+  { name: '薯片',     keys: ['薯片'],                               kcal100: 536, basis: '—',   src: 'USDA（potato chips）' },
+  { name: '薯条',     keys: ['薯条', '炸薯条'],                     kcal100: 312, basis: '—',   src: 'USDA（french fries）' },
+  { name: '可乐',     keys: ['可乐', '汽水', '碳酸饮料'],            kcal100: 43,  basis: '100ml', src: 'USDA（cola）' },
+  { name: '橙汁',     keys: ['橙汁', '果汁'],                       kcal100: 45,  basis: '100ml', src: 'USDA（orange juice）' },
+  { name: '冰淇淋',   keys: ['冰淇淋', '冰激凌', '雪糕'],            kcal100: 207, basis: '—',   src: 'USDA（ice cream, vanilla）' }
 ];
 
 /* kcal100 = 每 100g 热量密度（权威数据）；autoKcal 开启后改克重自动重算 kcal */
@@ -104,9 +160,15 @@ const DEFAULT_TEMPLATE = {
 /* ---------- 状态 ---------- */
 function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
-/** 旧数据迁移：补 kcal100 / autoKcal / exercise 字段 */
+/** 从内置库生成热量表初始数据（固定 id，恢复默认时保持稳定） */
+function seedFoodDb() {
+  return clone(FOOD_DB).map((f, i) => Object.assign({ id: 'f' + i }, f));
+}
+
+/** 旧数据迁移：补 kcal100 / autoKcal / exercise / foodDb 字段 */
 function migrate(s) {
   if (s.template.autoKcal == null) s.template.autoKcal = true;
+  if (!Array.isArray(s.foodDb) || !s.foodDb.length) s.foodDb = seedFoodDb();
   for (const meal of s.template.meals) {
     for (const it of meal.items) {
       if (it.kcal100 == null) {
@@ -140,7 +202,7 @@ function loadState() {
       }
     }
   } catch (e) { /* 忽略损坏数据 */ }
-  return { template: clone(DEFAULT_TEMPLATE), days: {}, reminders: clone(DEFAULT_REMINDERS), deviceId: uid(), pushEnabled: false };
+  return { template: clone(DEFAULT_TEMPLATE), days: {}, reminders: clone(DEFAULT_REMINDERS), foodDb: seedFoodDb(), deviceId: uid(), pushEnabled: false };
 }
 
 function saveState() {
@@ -199,14 +261,23 @@ function parseGrams(qty) {
   return m ? parseFloat(m[1]) : 0;
 }
 
-/** 按名称匹配热量密度（kcal/100g）；匹配不到返回 null */
+/** 按名称匹配热量密度（kcal/100g）；匹配不到返回 null。
+    优先精确匹配名称/关键词，再做包含匹配，避免「脱脂牛奶」误命中「牛奶」。 */
 function lookupFood(name) {
   const n = String(name || '').trim();
   if (!n) return null;
-  for (const f of FOOD_DB) {
+  const db = (state && Array.isArray(state.foodDb) && state.foodDb.length) ? state.foodDb : FOOD_DB;
+  for (const f of db) {
+    if (n === f.name) return f;
     for (const k of f.keys) {
-      if (n === k || n.indexOf(k) >= 0) return f;
+      if (n === k) return f;
     }
+  }
+  for (const f of db) {
+    for (const k of f.keys) {
+      if (k && n.indexOf(k) >= 0) return f;
+    }
+    if (n.indexOf(f.name) >= 0) return f;
   }
   return null;
 }
@@ -734,6 +805,27 @@ function drawWeightChart(weights) {
 }
 
 /* ---------- 设置页 ---------- */
+/** 热量表卡片：搜索 + 列表（点行编辑）+ 增删/恢复默认 */
+function renderFoodDbCard() {
+  const db = state.foodDb || [];
+  return '' +
+    '<div class="section-title\">热量表（' + db.length + ' 项 · 每 100g 可食部）</div>' +
+    '<div class="card\">' +
+      '<div class="muted\" style="margin-bottom:10px">随时查看、修改食物热量密度；菜谱自动换算会按这里的数据计算。点任意一行可修改或删除。</div>' +
+      '<input type="search" id="foodSearch" placeholder="搜索食物 / 关键词，如：牛奶" style="width:100%;margin-bottom:10px">' +
+      db.map((f) => '' +
+        '<div class="item-row fdb-row" data-act="edit-food" data-fid="' + f.id + '" data-search="' + esc((f.name + ' ' + (f.keys || []).join(' ')).toLowerCase()) + '">' +
+          '<div class="item-info">' +
+            '<div class="item-name">' + esc(f.name) + '</div>' +
+            '<div class="item-qty">' + esc(f.basis || '—') + (f.src ? ' · ' + esc(f.src) : '') + '</div>' +
+          '</div>' +
+          '<div class="item-kcal">' + f.kcal100 + ' <small>kcal/100g</small></div>' +
+        '</div>').join('') +
+      '<button class="btn btn-ghost" data-act="add-food">＋ 添加食物</button>' +
+      '<button class="btn btn-ghost" data-act="reset-food-db">恢复默认热量表</button>' +
+    '</div>';
+}
+
 function renderSettings() {
   const tpl = state.template;
   let html = '' +
@@ -778,6 +870,7 @@ function renderSettings() {
   html += '' +
     '<button class="btn btn-ghost" data-act="add-meal">＋ 添加餐次</button>' +
     '<button class="btn btn-ghost" data-act="reset-template">恢复默认食谱</button>' +
+    renderFoodDbCard() +
     renderReminderCard() +
     '<div class="card" style="margin-top:14px">' +
       '<div class="section-title">数据管理</div>' +
@@ -786,7 +879,7 @@ function renderSettings() {
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none">' +
       '<button class="btn btn-danger" data-act="clear">清空所有数据</button>' +
     '</div>' +
-    '<div class="about">减脂打卡日记 v5.0<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
+    '<div class="about">减脂打卡日记 v5.1<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
 
   $('settingsContent').innerHTML = html;
 }
@@ -906,6 +999,81 @@ function delItem(itemId) {
   renderAll();
 }
 
+/* ---------- 热量表（可查看 / 修改 / 增删） ---------- */
+function findFood(fid) {
+  return (state.foodDb || []).find((f) => f.id === fid) || null;
+}
+
+/** 热量表条目弹窗；fid 为 null 表示新增 */
+function openFoodModal(fid) {
+  const f = fid != null ? findFood(fid) : null;
+  openModal('' +
+    '<div class=\"modal-title\">' + (f ? '修改食物热量' : '添加食物热量') + '</div>' +
+    '<div class=\"muted\" style=\"margin-bottom:12px\">热量表用于「克重→热量」自动换算：菜谱里名称能匹配到本表时自动带出热量密度。</div>' +
+    '<div class=\"field-col\"><label>食物名称</label>' +
+      '<input type=\"text\" id=\"foodName\" value=\"' + esc(f ? f.name : '') + '\" placeholder=\"例如：荞麦面\"></div>' +
+    '<div class=\"field-col\"><label>匹配关键词（逗号分隔，可空）</label>' +
+      '<input type=\"text\" id=\"foodKeys\" value=\"' + esc(f ? (f.keys || []).join('，') : '') + '\" placeholder=\"留空则按名称匹配\"></div>' +
+    '<div class=\"field-col\"><label>热量密度（kcal/100g）</label>' +
+      '<input type=\"number\" id=\"foodKcal100\" inputmode=\"decimal\" value=\"' + (f ? f.kcal100 : '') + '\" placeholder=\"例如：130\"></div>' +
+    '<div class=\"field-col\"><label>计量口径</label>' +
+      '<input type=\"text\" id=\"foodBasis\" value=\"' + esc(f ? f.basis : '') + '\" placeholder=\"熟重 / 生重 / 100ml / —\"></div>' +
+    '<div class=\"field-col\"><label>来源（可空）</label>' +
+      '<input type=\"text\" id=\"foodSrc\" value=\"' + esc(f ? (f.src || '') : '') + '\" placeholder=\"例如：中国食物成分表\"></div>' +
+    '<div class=\"modal-actions\">' +
+      (f ? '<button class=\"btn btn-danger\" data-act=\"del-food\" data-fid=\"' + f.id + '\">删除</button>' : '') +
+      '<button class=\"btn btn-primary\" data-act=\"save-food\" data-fid=\"' + (f ? f.id : '') + '\">保存</button>' +
+    '</div>');
+}
+
+function saveFood(fid) {
+  const name = $('foodName').value.trim() || '食物';
+  const keysRaw = $('foodKeys').value.trim();
+  const keys = keysRaw
+    ? keysRaw.split(/[,，、;；\/\s]+/).filter(Boolean)
+    : [name];
+  const kcal100 = Math.max(0, Math.round(Number($('foodKcal100').value) || 0));
+  const basis = $('foodBasis').value.trim() || '—';
+  const src = $('foodSrc').value.trim();
+
+  const f = fid != null ? findFood(fid) : null;
+  if (f) {
+    f.name = name; f.keys = keys; f.kcal100 = kcal100; f.basis = basis; f.src = src;
+  } else {
+    state.foodDb.push({ id: uid(), name: name, keys: keys, kcal100: kcal100, basis: basis, src: src });
+  }
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+function delFood(fid) {
+  const f = findFood(fid);
+  if (!f) return;
+  state.foodDb = state.foodDb.filter((x) => x.id !== fid);
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+/** 恢复内置默认热量表，自动保存不弹确认 */
+function resetFoodDb() {
+  state.foodDb = seedFoodDb();
+  saveState();
+  renderAll();
+}
+
+/** 热量表搜索：就地过滤行显示（不重渲染，避免搜索框丢焦点） */
+function filterFoodRows(q) {
+  if (!document.querySelectorAll) return;
+  const query = String(q || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('.fdb-row');
+  for (const row of rows) {
+    const hay = (row.dataset && row.dataset.search) ? row.dataset.search : '';
+    row.style.display = (!query || hay.indexOf(query) >= 0) ? '' : 'none';
+  }
+}
+
 /* ---------- 数据导出 / 导入 / 清空 ---------- */
 function exportData() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -929,7 +1097,7 @@ function handleImport(file) {
         return;
       }
       if (!window.confirm('导入将覆盖当前所有数据，确定继续？')) return;
-      state = data;
+      state = migrate(data);
       saveState();
       currentKey = todayKey();
       renderAll();
@@ -946,7 +1114,8 @@ function clearAll() {
   if (!window.confirm('再次确认：真的要清空全部数据吗？')) return;
   state = {
     template: clone(DEFAULT_TEMPLATE), days: {},
-    reminders: clone(DEFAULT_REMINDERS), deviceId: state.deviceId, pushEnabled: false
+    reminders: clone(DEFAULT_REMINDERS), foodDb: state.foodDb && state.foodDb.length ? state.foodDb : seedFoodDb(),
+    deviceId: state.deviceId, pushEnabled: false
   };
   saveState();
   currentKey = todayKey();
@@ -1265,6 +1434,26 @@ document.addEventListener('click', (e) => {
       resetTemplate();
       break;
 
+    case 'edit-food':
+      openFoodModal(el.dataset.fid || null);
+      break;
+
+    case 'add-food':
+      openFoodModal(null);
+      break;
+
+    case 'save-food':
+      saveFood(el.dataset.fid || null);
+      break;
+
+    case 'del-food':
+      delFood(el.dataset.fid);
+      break;
+
+    case 'reset-food-db':
+      resetFoodDb();
+      break;
+
     case 'del-meal':
       delMeal(el.dataset.meal);
       break;
@@ -1378,6 +1567,11 @@ document.addEventListener('input', (e) => {
   // 模板编辑：克重/密度/名称边输入边换算（target/auto-kcal 等留到 change 处理）
   if (t.dataset && t.dataset.tfield && /^(item-qty|item-kcal100|item-name)$/.test(t.dataset.tfield)) {
     handleTemplateField(t);
+    return;
+  }
+  // 热量表搜索：就地过滤行（不重渲染，保持搜索框焦点）
+  if (t.id === 'foodSearch') {
+    filterFoodRows(t.value);
     return;
   }
   if (t.dataset && t.dataset.dfield) {

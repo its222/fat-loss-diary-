@@ -247,5 +247,48 @@ assert(vm.runInContext('state.template.targetKcal', sandbox) === 999, '热量目
 const saved4 = JSON.parse(storageMap.get('fatLossDiary_v1'));
 assert(saved4.template.meals.length === 4, '恢复结果已自动持久化');
 
+console.log('15. 热量表：扩充 + 查看/修改 + 自动换算');
+assert(vm.runInContext('FOOD_DB.length', sandbox) >= 80, '内置热量库扩充至 ' + vm.runInContext('FOOD_DB.length', sandbox) + ' 项（≥80）');
+const saved5 = JSON.parse(storageMap.get('fatLossDiary_v1'));
+assert(Array.isArray(saved5.foodDb) && saved5.foodDb.length === vm.runInContext('FOOD_DB.length', sandbox), '热量表已初始化并持久化');
+assert(vm.runInContext('state.foodDb[0].id', sandbox) === 'f0', '热量表条目带稳定 id');
+// 精确匹配优先，避免「脱脂牛奶」误命中「牛奶」
+assert(vm.runInContext('lookupFood("脱脂牛奶").kcal100', sandbox) === 34, '脱脂牛奶精确匹配 34 kcal/100g');
+assert(vm.runInContext('lookupFood("牛奶").kcal100', sandbox) === 61, '牛奶仍匹配全脂 61 kcal/100g');
+assert(vm.runInContext('lookupFood("蓝莓").kcal100', sandbox) === 57, '新增食物可查询：蓝莓 57');
+assert(vm.runInContext('lookupFood("薯片").kcal100', sandbox) === 536, '新增食物可查询：薯片 536');
+assert(vm.runInContext('lookupFood("熟面条").kcal100', sandbox) === 110, '新增食物可查询：熟面条 110');
+// 新增自定义条目
+vm.runInContext('openFoodModal(null)', sandbox);
+documentStub.getElementById('foodName').value = '荞麦面';
+documentStub.getElementById('foodKeys').value = '荞麦面，苦荞面';
+documentStub.getElementById('foodKcal100').value = '132';
+documentStub.getElementById('foodBasis').value = '熟重';
+documentStub.getElementById('foodSrc').value = '自定义测试';
+vm.runInContext('saveFood(null)', sandbox);
+assert(vm.runInContext('lookupFood("苦荞面").kcal100', sandbox) === 132, '新增条目可被关键词匹配（苦荞面 132）');
+// 修改条目 → 自动换算即时用新密度
+const foodId = vm.runInContext('state.foodDb.find(f=>f.name==="荞麦面").id', sandbox);
+vm.runInContext('openFoodModal("' + foodId + '")', sandbox);
+documentStub.getElementById('foodKcal100').value = '150';
+vm.runInContext('saveFood("' + foodId + '")', sandbox);
+assert(vm.runInContext('lookupFood("荞麦面").kcal100', sandbox) === 150, '修改热量密度生效（150）');
+vm.runInContext('handleTemplateField({dataset:{tfield:"item-name",item:"m5"},value:"荞麦面"})', sandbox);
+assert(vm.runInContext('findItem("m5").item.kcal100', sandbox) === 150, '菜谱改名自动带出修改后的密度 150');
+// 删除条目
+vm.runInContext('delFood("' + foodId + '")', sandbox);
+assert(vm.runInContext('lookupFood("荞麦面")', sandbox) === null, '删除后不再匹配');
+assert(vm.runInContext('state.foodDb.length', sandbox) === vm.runInContext('FOOD_DB.length', sandbox), '删除后条目数回到内置数量');
+// 恢复默认热量表（不弹确认）
+confirmCalled = 0;
+vm.runInContext('state.foodDb = []; resetFoodDb()', sandbox);
+assert(confirmCalled === 0, '恢复默认热量表不弹确认框');
+assert(vm.runInContext('state.foodDb.length', sandbox) === vm.runInContext('FOOD_DB.length', sandbox), '恢复默认后回到内置全部条目');
+assert(vm.runInContext('typeof filterFoodRows', sandbox) === 'function', '热量表搜索函数存在');
+// 旧备份迁移补 foodDb
+const migrated2 = vm.runInContext('migrate({template:{targetKcal:1000,meals:[]},days:{}})', sandbox);
+assert(Array.isArray(migrated2.foodDb) && migrated2.foodDb.length > 0, '旧数据迁移补热量表');
+assert(vm.runInContext('typeof renderFoodDbCard()', sandbox) === 'string', '热量表设置卡片渲染成功');
+
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);

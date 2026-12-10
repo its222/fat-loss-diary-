@@ -466,6 +466,23 @@ textarea { resize: none; margin-top: 8px; }
 
 .modal-root.hidden { display: none; }
 
+/* ---------- 热量表列表 ---------- */
+.fdb-row { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.fdb-row:active { background: var(--accent-soft); }
+.fdb-row .item-kcal { white-space: nowrap; font-weight: 600; }
+.fdb-row .item-kcal small { color: var(--sub); font-weight: 400; }
+#foodSearch {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+#foodSearch:focus { border-color: var(--accent); }
+
 .modal-backdrop {
   position: absolute;
   inset: 0;
