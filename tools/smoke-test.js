@@ -337,5 +337,73 @@ assert(p2.title === '⏰ 该喝水啦' && p2.body === '记得打卡记录哦～'
 const nowCN = remind.beijingNow();
 assert(/^\d{4}-\d{2}-\d{2}$/.test(nowCN.date) && nowCN.minutes >= 0 && nowCN.minutes < 1440, 'beijingNow 返回北京时间 date/minutes');
 
+console.log('18. 额外摄入：增 / 改 / 删 + 热量表自动换算');
+assert(vm.runInContext('typeof openExtraModal', sandbox) === 'function', 'openExtraModal 函数存在');
+assert(vm.runInContext('typeof saveExtra', sandbox) === 'function', 'saveExtra 函数存在');
+assert(vm.runInContext('typeof delDayItem', sandbox) === 'function', 'delDayItem 函数存在');
+const baseConsumed = vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox);
+assert(baseConsumed === 1247, '添加前已摄入 = 1247（全部计划项已打卡）');
+// 模拟弹窗输入：名称查热量表 + 克重自动换算
+vm.runInContext('openExtraModal("' + today + '", null)', sandbox);
+documentStub.getElementById('extraName').value = '薯片';
+documentStub.getElementById('extraQty').value = '50g';
+vm.runInContext('refreshExtraHint()', sandbox);
+assert(documentStub.getElementById('extraKcal').value === '268', '「薯片 50g」自动换算 = 268 kcal（536/100g）');
+assert(documentStub.getElementById('extraHint').textContent.indexOf('536') >= 0, '提示回显热量表密度 536 kcal/100g');
+documentStub.getElementById('extraTag').value = '下午茶';
+vm.runInContext('saveExtra("' + today + '", null)', sandbox);
+let day18 = vm.runInContext('dayView("' + today + '")', sandbox);
+assert(day18.items.length === 14, '新增后当天共 14 项');
+const extra13 = day18.items[13];
+assert(extra13.extra === true && extra13.checked === true, '新增条目标记 extra 且默认计入');
+assert(extra13.kcal === 268 && extra13.kcal100 === 536 && extra13.tag === '下午茶', '新增条目热量/密度/标签正确');
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247 + 268, '已摄入计入额外摄入 = 1515');
+assert(vm.runInContext('dayStatus(dayView("' + today + '"))', sandbox) === 'full', '计划项全勾时仍为 full（额外不影响全勤）');
+// 取消勾选额外摄入 → 不计热量，也不影响全勤
+vm.runInContext('toggleItem("' + today + '", 13)', sandbox);
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247, '取消勾选后不计额外热量');
+assert(vm.runInContext('dayStatus(dayView("' + today + '"))', sandbox) === 'full', '取消勾选额外摄入仍是 full');
+// 修改：名称 + 克重重新自动换算
+vm.runInContext('openExtraModal("' + today + '", 13)', sandbox);
+documentStub.getElementById('extraName').value = '鸡胸肉';
+documentStub.getElementById('extraQty').value = '150g';
+vm.runInContext('refreshExtraHint()', sandbox);
+assert(documentStub.getElementById('extraKcal').value === '180', '「鸡胸肉 150g」自动换算 = 180 kcal（120/100g）');
+vm.runInContext('saveExtra("' + today + '", 13)', sandbox);
+day18 = vm.runInContext('dayView("' + today + '")', sandbox);
+assert(day18.items[13].name === '鸡胸肉' && day18.items[13].kcal === 180 && day18.items[13].kcal100 === 120, '修改后名称/热量/密度更新');
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247, '修改后仍未勾选，不计热量');
+vm.runInContext('toggleItem("' + today + '", 13)', sandbox);
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247 + 180, '勾选后计入 180 kcal');
+// 渲染：额外摄入卡片出现在今日打卡页
+vm.runInContext('renderToday()', sandbox);
+const todayHtml = documentStub.getElementById('mealList').innerHTML;
+assert(todayHtml.indexOf('额外摄入') >= 0 && todayHtml.indexOf('add-extra') >= 0, '打卡页渲染出额外摄入卡片与添加按钮');
+assert(todayHtml.indexOf('extra-tag') >= 0 && todayHtml.indexOf('鸡胸肉') >= 0, '额外条目带「额外」标签渲染');
+assert(vm.runInContext('renderExtraCard(dayView("' + today + '"), "' + today + '", "")', sandbox).indexOf('+180 kcal') >= 0, '卡片小计 = +180 kcal');
+// 删除额外条目
+vm.runInContext('delDayItem("' + today + '", 13)', sandbox);
+assert(vm.runInContext('dayView("' + today + '").items.length', sandbox) === 13, '删除额外条目后回到 13 项');
+assert(vm.runInContext('dayConsumed(dayView("' + today + '"))', sandbox) === 1247, '删除后已摄入回到 1247');
+// 计划内条目也可删除（今天不吃这项）
+vm.runInContext('delDayItem("' + today + '", 0)', sandbox);
+assert(vm.runInContext('dayView("' + today + '").items.length', sandbox) === 12, '计划内条目删除成功');
+assert(vm.runInContext('dayStatus(dayView("' + today + '"))', sandbox) === 'full', '删除已打卡计划项后其余仍全勾 = full');
+// 持久化：extra 字段与标签随当日记录存盘
+const saved6 = JSON.parse(storageMap.get('fatLossDiary_v1'));
+assert(saved6.days[today].items.every((it) => !it.extra), '当前无额外条目（已删除）');
+vm.runInContext('openExtraModal("' + today + '", null)', sandbox);
+documentStub.getElementById('extraName').value = '神秘零食';
+documentStub.getElementById('extraQty').value = '100g';
+documentStub.getElementById('extraKcal').value = '300';
+vm.runInContext('saveExtra("' + today + '", null)', sandbox);
+const saved7 = JSON.parse(storageMap.get('fatLossDiary_v1'));
+const persistedExtra = saved7.days[today].items.find((it) => it.extra);
+assert(persistedExtra && persistedExtra.name === '神秘零食' && persistedExtra.kcal === 300, '额外条目（未匹配热量表）持久化并保留手填热量');
+// 补打卡弹窗同样含额外摄入卡片
+vm.runInContext('openDayModal("' + today + '")', sandbox);
+assert(documentStub.getElementById('modalCard').innerHTML.indexOf('add-extra') >= 0, '补打卡弹窗含额外摄入添加按钮');
+vm.runInContext('closeModal()', sandbox);
+
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);

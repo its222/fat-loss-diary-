@@ -304,6 +304,9 @@ function snapshotItems() {
   return out;
 }
 
+/** 判断是否为「额外摄入」条目（计划外的加餐/意外摄入） */
+function isExtra(it) { return !!(it && it.extra); }
+
 function blankDay() {
   return { items: snapshotItems(), weight: null, note: '', exercise: [] };
 }
@@ -342,9 +345,12 @@ function dayConsumed(day) {
 
 function dayStatus(day) {
   if (!day || !day.items.length) return 'none';
-  const done = day.items.filter((it) => it.checked).length;
+  /* 打卡完成度只看计划内条目；额外摄入（计划外）不影响全勤判断 */
+  const planned = day.items.filter((it) => !isExtra(it));
+  if (!planned.length) return 'none';
+  const done = planned.filter((it) => it.checked).length;
   if (done === 0) return 'none';
-  return done === day.items.length ? 'full' : 'partial';
+  return done === planned.length ? 'full' : 'partial';
 }
 
 /* ---------- 弹窗 ---------- */
@@ -388,20 +394,22 @@ function renderToday() {
   $('remainKcalLabel').textContent = String(Math.max(0, budget - consumed));
   $('balanceKcalLabel').textContent = (balance > 0 ? '+' : '') + balance + ' kcal';
   $('balanceKcalLabel').className = balance > 0 ? 'bal-pos' : 'bal-neg';
-  $('doneCountLabel').textContent = day.items.filter((it) => it.checked).length + '/' + day.items.length + ' 项';
+  $('doneCountLabel').textContent = day.items.filter((it) => it.checked && !isExtra(it)).length + '/' + day.items.filter((it) => !isExtra(it)).length + ' 项';
 
-  $('mealList').innerHTML = renderMealGroups(day, currentKey, '');
+  $('mealList').innerHTML = renderMealGroups(day, currentKey, '') + renderExtraCard(day, currentKey, '');
   $('exerciseCard').innerHTML = renderExerciseCard(day, currentKey);
 
   $('weightInput').value = day.weight != null ? String(day.weight) : '';
   $('noteInput').value = day.note || '';
 }
 
-/** 把一天的食物按餐次分组渲染；key 为日期，prefix 用于区分不同列表的 data 属性 */
+/** 把一天的食物按餐次分组渲染；key 为日期，prefix 用于区分不同列表的 data 属性。
+    额外摄入（计划外）条目不在此分组，由 renderExtraCard 单独渲染。 */
 function renderMealGroups(day, key, prefix) {
   const groups = [];
   const byMeal = new Map();
   day.items.forEach((it, idx) => {
+    if (isExtra(it)) return;
     if (!byMeal.has(it.mealId)) {
       const g = { name: it.mealName, items: [] };
       byMeal.set(it.mealId, g);
@@ -430,19 +438,42 @@ function renderMealGroups(day, key, prefix) {
 
 function renderItemRow(it, idx, key, prefix) {
   const edited = it.actualKcal != null || it.actualQty != null;
+  const editAct = isExtra(it) ? prefix + 'edit-extra' : prefix + 'edit-item';
   return '' +
-    '<div class="item-row' + (it.checked ? ' checked' : '') + '" data-act="' + prefix + 'toggle-item" data-key="' + key + '" data-index="' + idx + '">' +
+    '<div class="item-row' + (it.checked ? ' checked' : '') + (isExtra(it) ? ' extra-row' : '') + '" data-act="' + prefix + 'toggle-item" data-key="' + key + '" data-index="' + idx + '">' +
       '<div class="check">' +
         '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '</div>' +
       '<div class="item-info">' +
-        '<div class="item-name">' + esc(it.name) + '</div>' +
+        '<div class="item-name">' + esc(it.name) +
+          (isExtra(it) ? '<span class="extra-tag">额外</span>' : '') +
+          (it.tag && isExtra(it) ? '<span class="extra-tag tag-soft">' + esc(it.tag) + '</span>' : '') +
+        '</div>' +
         '<div class="item-qty">' + esc(effQty(it)) + (edited ? '（实际）' : '') + '</div>' +
       '</div>' +
       '<div class="item-kcal' + (edited ? '' : '') + '">' +
         (edited ? '<span class="edited">' + effKcal(it) + '</span>' : effKcal(it)) + ' kcal' +
       '</div>' +
-      '<button class="item-edit" data-act="' + prefix + 'edit-item" data-key="' + key + '" data-index="' + idx + '" aria-label="修改实际用量">改</button>' +
+      '<button class="item-edit" data-act="' + editAct + '" data-key="' + key + '" data-index="' + idx + '" aria-label="' + (isExtra(it) ? '修改额外摄入' : '修改实际用量') + '">改</button>' +
+    '</div>';
+}
+
+/** 额外摄入卡片（计划外加餐/意外摄入）；key 为日期，prefix 同 renderMealGroups */
+function renderExtraCard(day, key, prefix) {
+  const rows = [];
+  day.items.forEach((it, idx) => {
+    if (isExtra(it)) rows.push({ it, idx });
+  });
+  const kcalSum = rows.reduce((s, x) => s + (x.it.checked ? effKcal(x.it) : 0), 0);
+  return '' +
+    '<div class="card meal-card extra-card">' +
+      '<div class="meal-head">' +
+        '<div class="meal-title">额外摄入</div>' +
+        '<div class="meal-badge">+' + kcalSum + ' kcal</div>' +
+      '</div>' +
+      '<div class="meal-sub">计划外的加餐/意外摄入，勾选后计入今日热量；名称自动查热量表换算。</div>' +
+      rows.map((x) => renderItemRow(x.it, x.idx, key, prefix)).join('') +
+      '<button class="btn btn-ghost" data-act="' + prefix + 'add-extra" data-key="' + key + '">＋ 添加食物</button>' +
     '</div>';
 }
 
@@ -558,6 +589,7 @@ function openEditItem(key, idx) {
     '<div class="field-col"><label>实际热量（kcal）</label>' +
       '<input type="number" id="editKcal" inputmode="numeric" value="' + (it.actualKcal != null ? it.actualKcal : '') + '" placeholder="' + it.kcal + '"></div>' +
     '<div class="modal-actions">' +
+      '<button class="btn btn-danger" data-act="del-day-item" data-key="' + key + '" data-index="' + idx + '">删除这项</button>' +
       '<button class="btn btn-ghost" data-act="edit-reset" data-key="' + key + '" data-index="' + idx + '">恢复默认</button>' +
       '<button class="btn btn-primary" data-act="edit-save" data-key="' + key + '" data-index="' + idx + '">保存</button>' +
     '</div>');
@@ -585,6 +617,108 @@ function resetEditItem(key, idx) {
   if (!it) return;
   it.actualQty = null;
   it.actualKcal = null;
+  const returnKey = editReturnDayKey;
+  saveState();
+  closeModal();
+  renderAll();
+  if (returnKey) openDayModal(returnKey);
+}
+
+/* ---------- 额外摄入（计划外加餐/意外摄入）：增 / 改 / 删 ---------- */
+/** 添加/编辑额外摄入弹窗；idx 为 null 表示新增。
+    输入名称自动查热量表匹配热量密度，输入克重自动换算热量。 */
+function openExtraModal(key, idx) {
+  const day = ensureDay(key);
+  const it = idx != null ? day.items[idx] : null;
+  editReturnDayKey = currentDayModalKey;
+  editCtx = { key: key, idx: idx != null ? idx : null, extra: true };
+
+  const hint = it && it.kcal100
+    ? '热量密度 ' + it.kcal100 + ' kcal/100g，输入克重自动换算。'
+    : '输入食物名称自动查热量表匹配热量密度，输入克重自动换算热量。';
+
+  openModal('' +
+    '<div class="modal-title">' + (it ? '修改食物' : '添加食物') + '</div>' +
+    '<div class="muted" style="margin-bottom:12px">' + hint + '</div>' +
+    '<div class="field-col"><label>食物名称</label>' +
+      '<input type="text" id="extraName" value="' + esc(it ? it.name : '') + '" placeholder="例如：一块蛋糕"></div>' +
+    '<div class="field-col"><label>用量</label>' +
+      '<input type="text" id="extraQty" value="' + esc(it ? it.qty : '') + '" placeholder="例如：150g"></div>' +
+    '<div class="field-col"><label>热量（kcal）</label>' +
+      '<input type="number" id="extraKcal" inputmode="numeric" value="' + (it ? effKcal(it) : '') + '" placeholder="自动换算，可手改"></div>' +
+    '<div class="field-col"><label>标签（选填）</label>' +
+      '<input type="text" id="extraTag" value="' + esc(it && it.tag ? it.tag : '') + '" placeholder="例如：下午茶 / 聚餐"></div>' +
+    '<div class="muted" id="extraHint" style="margin:4px 0 8px"></div>' +
+    '<div class="modal-actions">' +
+      (it ? '<button class="btn btn-danger" data-act="del-extra" data-key="' + key + '" data-index="' + idx + '">删除</button>' : '') +
+      '<button class="btn btn-primary" data-act="save-extra" data-key="' + key + '" data-index="' + (idx != null ? idx : '') + '">保存</button>' +
+    '</div>');
+
+  refreshExtraHint();
+}
+
+/** 根据弹窗里的名称匹配热量表，回显密度并自动换算热量 */
+function refreshExtraHint() {
+  const nameEl = $('extraName');
+  if (!nameEl) return;
+  const food = lookupFood(nameEl.value);
+  const hintEl = $('extraHint');
+  const qtyEl = $('extraQty');
+  const kcalEl = $('extraKcal');
+  if (food) {
+    if (hintEl) hintEl.textContent = '热量表：' + food.name + ' · ' + food.kcal100 + ' kcal/100g' + (food.basis && food.basis !== '—' ? '（' + food.basis + '）' : '');
+    if (qtyEl && kcalEl) {
+      const kcal = calcKcal(qtyEl.value, food.kcal100);
+      if (kcal != null) kcalEl.value = String(kcal);
+    }
+  } else {
+    if (hintEl) hintEl.textContent = nameEl.value.trim() ? '热量表未匹配到该食物，请手动填写热量。' : '';
+  }
+}
+
+/** 保存额外摄入（idx 为 null 表示新增） */
+function saveExtra(key, idx) {
+  const day = ensureDay(key);
+  const name = $('extraName').value.trim();
+  if (!name) {
+    window.alert('请填写食物名称。');
+    return;
+  }
+  const qty = $('extraQty').value.trim() || '1 份';
+  const kcal = Math.max(0, Math.round(Number($('extraKcal').value) || 0));
+  const tag = $('extraTag').value.trim();
+  const food = lookupFood(name);
+  const kcal100 = food ? food.kcal100 : 0;
+
+  if (idx != null && day.items[idx]) {
+    const it = day.items[idx];
+    it.name = name;
+    it.qty = qty;
+    it.kcal = kcal;
+    it.kcal100 = kcal100;
+    it.tag = tag || null;
+    it.actualQty = null;
+    it.actualKcal = null;
+  } else {
+    day.items.push({
+      id: uid(), mealId: 'extra', mealName: '额外摄入',
+      name: name, qty: qty, kcal: kcal, kcal100: kcal100,
+      checked: true, actualQty: null, actualKcal: null,
+      extra: true, tag: tag || null
+    });
+  }
+  const returnKey = editReturnDayKey;
+  saveState();
+  closeModal();
+  renderAll();
+  if (returnKey) openDayModal(returnKey);
+}
+
+/** 删除当天的某个食物条目（额外摄入或计划内条目均可） */
+function delDayItem(key, idx) {
+  const day = ensureDay(key);
+  if (!day.items[idx]) return;
+  day.items.splice(idx, 1);
   const returnKey = editReturnDayKey;
   saveState();
   closeModal();
@@ -640,7 +774,7 @@ function openDayModal(key) {
     '<div class="center muted" style="margin-bottom:12px">已摄入 ' + consumed + ' / ' + target + ' kcal' +
       (dayBurned(day) ? ' · 运动 −' + dayBurned(day) + ' kcal' : '') +
       ' · 盈余 ' + (dayBalance(day) > 0 ? '+' : '') + dayBalance(day) + ' kcal</div>' +
-    '<div id="dayModalList">' + renderMealGroups(day, key, 'day-') + '</div>' +
+    '<div id="dayModalList">' + renderMealGroups(day, key, 'day-') + renderExtraCard(day, key, 'day-') + '</div>' +
     '<div class="card" style="margin-top:14px">' +
       '<div class="field-row">' +
         '<label>体重（kg）</label>' +
@@ -881,7 +1015,7 @@ function renderSettings() {
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none">' +
       '<button class="btn btn-danger" data-act="clear">清空所有数据</button>' +
     '</div>' +
-    '<div class="about">减脂打卡日记 v5.1<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
+    '<div class="about">减脂打卡日记 v5.2<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
 
   $('settingsContent').innerHTML = html;
 }
@@ -1400,6 +1534,28 @@ document.addEventListener('click', (e) => {
       break;
     }
 
+    case 'add-extra':
+    case 'day-add-extra':
+      openExtraModal(el.dataset.key || currentKey, null);
+      break;
+
+    case 'edit-extra':
+    case 'day-edit-extra': {
+      openExtraModal(el.dataset.key || currentKey, Number(el.dataset.index));
+      break;
+    }
+
+    case 'save-extra': {
+      const idx = el.dataset.index === '' ? null : Number(el.dataset.index);
+      saveExtra(el.dataset.key || currentKey, idx);
+      break;
+    }
+
+    case 'del-extra':
+    case 'del-day-item':
+      if (window.confirm('删除这项食物？')) delDayItem(el.dataset.key || currentKey, Number(el.dataset.index));
+      break;
+
     case 'edit-save':
       saveEditItem(el.dataset.key, Number(el.dataset.index));
       break;
@@ -1590,6 +1746,11 @@ document.addEventListener('input', (e) => {
       const kcal = calcKcal(t.value, it.kcal100);
       if (kcal != null) $('editKcal').value = String(kcal);
     }
+    return;
+  }
+  // 额外摄入弹窗：名称/用量输入即时查热量表 + 自动换算热量
+  if (t.id === 'extraName' || t.id === 'extraQty') {
+    refreshExtraHint();
     return;
   }
   // 模板编辑：克重/密度/名称边输入边换算（target/auto-kcal 等留到 change 处理）

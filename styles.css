@@ -588,6 +588,25 @@ input.switch:checked::after { transform: translateX(20px); }
   font-weight: 600;
 }
 
+/* 额外摄入（计划外加餐） */
+.extra-card .meal-badge { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.extra-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.extra-tag.tag-soft {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.extra-row { background: color-mix(in srgb, var(--warn) 4%, transparent); }
+
 /* 热量盈余 */
 .bal-pos { color: var(--danger); }
 .bal-neg { color: var(--accent); }
