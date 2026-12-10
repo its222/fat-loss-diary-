@@ -939,24 +939,39 @@ function drawWeightChart(weights) {
 }
 
 /* ---------- 设置页 ---------- */
-/** 热量表卡片：搜索 + 列表（点行编辑）+ 增删/恢复默认 */
+/* ---------- 热量表卡片（可折叠，默认收起） ---------- */
+let foodDbOpen = false;
+
+function toggleFoodDb() {
+  foodDbOpen = !foodDbOpen;
+  renderSettings();
+}
+
+/** 热量表卡片：折叠头（点击展开/收起）+ 搜索 + 列表（点行编辑）+ 增删/恢复默认 */
 function renderFoodDbCard() {
   const db = state.foodDb || [];
   return '' +
-    '<div class="section-title\">热量表（' + db.length + ' 项 · 每 100g 可食部）</div>' +
-    '<div class="card\">' +
-      '<div class="muted\" style="margin-bottom:10px">随时查看、修改食物热量密度；菜谱自动换算会按这里的数据计算。点任意一行可修改或删除。</div>' +
-      '<input type="search" id="foodSearch" placeholder="搜索食物 / 关键词，如：牛奶" style="width:100%;margin-bottom:10px">' +
-      db.map((f) => '' +
-        '<div class="item-row fdb-row" data-act="edit-food" data-fid="' + f.id + '" data-search="' + esc((f.name + ' ' + (f.keys || []).join(' ')).toLowerCase()) + '">' +
-          '<div class="item-info">' +
-            '<div class="item-name">' + esc(f.name) + '</div>' +
-            '<div class="item-qty">' + esc(f.basis || '—') + (f.src ? ' · ' + esc(f.src) : '') + '</div>' +
-          '</div>' +
-          '<div class="item-kcal">' + f.kcal100 + ' <small>kcal/100g</small></div>' +
-        '</div>').join('') +
-      '<button class="btn btn-ghost" data-act="add-food">＋ 添加食物</button>' +
-      '<button class="btn btn-ghost" data-act="reset-food-db">恢复默认热量表</button>' +
+    '<div class="section-title">热量表（' + db.length + ' 项 · 每 100g 可食部）</div>' +
+    '<div class="card">' +
+      '<div class="fdb-head' + (foodDbOpen ? ' open' : '') + '" data-act="toggle-food-db">' +
+        '<div class="fdb-title">' + (foodDbOpen ? '收起热量表 ▲' : '展开热量表（查看 / 搜索 / 修改 / 增删）▼') + '</div>' +
+      '</div>' +
+      (foodDbOpen
+        ? '<div class="fdb-body">' +
+            '<div class="muted" style="margin-bottom:10px">随时查看、修改食物热量密度；菜谱自动换算会按这里的数据计算。点任意一行可修改或删除。</div>' +
+            '<input type="search" id="foodSearch" placeholder="搜索食物 / 关键词，如：牛奶" style="width:100%;margin-bottom:10px">' +
+            db.map((f) => '' +
+              '<div class="item-row fdb-row" data-act="edit-food" data-fid="' + f.id + '" data-search="' + esc((f.name + ' ' + (f.keys || []).join(' ')).toLowerCase()) + '">' +
+                '<div class="item-info">' +
+                  '<div class="item-name">' + esc(f.name) + '</div>' +
+                  '<div class="item-qty">' + esc(f.basis || '—') + (f.src ? ' · ' + esc(f.src) : '') + '</div>' +
+                '</div>' +
+                '<div class="item-kcal">' + f.kcal100 + ' <small>kcal/100g</small></div>' +
+              '</div>').join('') +
+            '<button class="btn btn-ghost" data-act="add-food">＋ 添加食物</button>' +
+            '<button class="btn btn-ghost" data-act="reset-food-db">恢复默认热量表</button>' +
+          '</div>'
+        : '<div class="muted fdb-collapsed-hint">点上方展开管理热量表；菜谱自动换算按热量表数据计算。</div>') +
     '</div>';
 }
 
@@ -1015,7 +1030,7 @@ function renderSettings() {
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none">' +
       '<button class="btn btn-danger" data-act="clear">清空所有数据</button>' +
     '</div>' +
-    '<div class="about">减脂打卡日记 v5.2<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
+    '<div class="about">减脂打卡日记 v5.3<br>所有数据仅保存在这台设备的浏览器中，不上传服务器。<br>建议定期「导出数据」备份。</div>';
 
   $('settingsContent').innerHTML = html;
 }
@@ -1636,6 +1651,10 @@ document.addEventListener('click', (e) => {
 
     case 'reset-food-db':
       resetFoodDb();
+      break;
+
+    case 'toggle-food-db':
+      toggleFoodDb();
       break;
 
     case 'del-meal':

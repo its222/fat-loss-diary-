@@ -488,6 +488,23 @@ textarea { resize: none; margin-top: 8px; }
 
 .modal-root.hidden { display: none; }
 
+/* ---------- 热量表折叠 ---------- */
+.fdb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fdb-head:active { opacity: 0.65; }
+.fdb-title { font-size: 15px; font-weight: 700; }
+.fdb-head.open .fdb-title { color: var(--accent-strong); }
+.fdb-body { margin-top: 10px; }
+.fdb-collapsed-hint { padding: 2px 0 4px; }
+
 /* ---------- 热量表列表 ---------- */
 .fdb-row { cursor: pointer; user-select: none; -webkit-user-select: none; }
 .fdb-row:active { background: var(--accent-soft); }

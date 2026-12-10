@@ -405,5 +405,35 @@ vm.runInContext('openDayModal("' + today + '")', sandbox);
 assert(documentStub.getElementById('modalCard').innerHTML.indexOf('add-extra') >= 0, '补打卡弹窗含额外摄入添加按钮');
 vm.runInContext('closeModal()', sandbox);
 
+console.log('19. 热量表卡片可折叠（设置页，默认收起）');
+assert(vm.runInContext('typeof toggleFoodDb', sandbox) === 'function', 'toggleFoodDb 函数存在');
+assert(vm.runInContext('foodDbOpen', sandbox) === false, '默认收起（foodDbOpen = false）');
+const fdbClosedHtml = vm.runInContext('renderFoodDbCard()', sandbox);
+assert(fdbClosedHtml.indexOf('toggle-food-db') >= 0, '收起时渲染折叠头（可点击展开）');
+assert(fdbClosedHtml.indexOf('foodSearch') < 0 && fdbClosedHtml.indexOf('fdb-row') < 0, '收起时不渲染搜索框与食物列表');
+assert(fdbClosedHtml.indexOf('fdb-collapsed-hint') >= 0, '收起时显示展开提示文案');
+// 点击展开
+vm.runInContext('toggleFoodDb()', sandbox);
+assert(vm.runInContext('foodDbOpen', sandbox) === true, '点击后展开（foodDbOpen = true）');
+const fdbOpenHtml = vm.runInContext('renderFoodDbCard()', sandbox);
+assert(fdbOpenHtml.indexOf('foodSearch') >= 0 && fdbOpenHtml.indexOf('fdb-row') >= 0, '展开后渲染搜索框与食物列表');
+assert(fdbOpenHtml.indexOf('收起') >= 0, '展开后折叠头提示可收起');
+// 增删改食物后折叠状态保持（saveFood/delFood → renderAll 不重置模块状态）
+vm.runInContext('openFoodModal(null)', sandbox);
+documentStub.getElementById('foodName').value = '折叠测试';
+documentStub.getElementById('foodKcal100').value = '100';
+documentStub.getElementById('foodBasis').value = '100g';
+vm.runInContext('saveFood(null)', sandbox);
+assert(vm.runInContext('foodDbOpen', sandbox) === true, '保存食物后仍保持展开');
+const foldId = vm.runInContext('state.foodDb.find(f=>f.name==="折叠测试").id', sandbox);
+vm.runInContext('delFood("' + foldId + '")', sandbox);
+assert(vm.runInContext('foodDbOpen', sandbox) === true, '删除食物后仍保持展开');
+assert(vm.runInContext('state.foodDb.some(f=>f.name==="折叠测试")', sandbox) === false, '测试条目已清理');
+// 再次点击收起；设置页输出含折叠头
+vm.runInContext('toggleFoodDb()', sandbox);
+assert(vm.runInContext('foodDbOpen', sandbox) === false, '再次点击后收起');
+vm.runInContext('renderSettings()', sandbox);
+assert(documentStub.getElementById('settingsContent').innerHTML.indexOf('toggle-food-db') >= 0, '设置页渲染含折叠头');
+
 console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
 process.exit(failed > 0 ? 1 : 0);
